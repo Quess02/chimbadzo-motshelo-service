@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <%- include ('../components/head') %> 
+</head>
+<body>
+    <%- include ('../components/navbar/clientNavbar') %> 
+
+    <div>
+        <%- include('../components/breadcrumb') %>
+    </div>
+    
+    <div class="grid grid-cols-4 gap-4">
+      <div class="py-6 pl-8 col-span-1 ">
+        <div class="max-w-sm rounded overflow-hidden shadow-sm bg-gray-100">
+          <div class="px-6 py-4">
+            <div class="font-bold text-xl mb-2">The Coldest Sunset</div>
+            <p class="text-gray-700 text-base">
+              Lorem ipsum dolor sit amet, consectetur adipisicing elit. Voluptatibus quia, nulla! Maiores et perferendis eaque, exercitationem praesentium nihil.
+            </p>
+          </div>
+          
+        </div>
+      </div>
+      <div class="py-6 mr-6 col-span-3 ">
+        <div class="flex py-2 px-4 shadow-md border-t border-green-800 border-t-4 rounded-t-sm">
+            <!--Loanee Details-->
+            <div class="flex w-2/4">
+              <div class="w-2/4 flex justify-start">
+                <div class="">
+                  <div class=" flex justify-center text-gray-800 font-semibold text-2xl py-1 w-48 truncate"> <%= loanObj.loan.loaneeId %></div>
+                  <div class=" flex justify-center text-orange-500 font-medium text-md pb-1"> Loan ID (<%= loanObj.loan.loanId %>)</div>
+                  <div class="flex justify-center py-1">
+                    <a href="/loanee/view?loaneeId=<%= loanObj.loan.loaneeId %> ">
+                      <button class="bg-green-700 hover:bg-green-800 text-white font-bold py-1 px-2 rounded inline-flex items-center">
+                        <svg class="fill-current w-4 h-4 mr-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M13 8V2H7v6H2l8 8 8-8h-5zM0 18h20v2H0v-2z"/></svg>
+                        <span class="text-white capitalize text-xs">View Borrower</span>
+                      </button>
+                    </a>
+                  </div>
+    
+                </div>
+              </div>
+              <ul class=" w-2/4">
+                <li><p class="font-semibold text-green-700">Principal Amount</p></li>
+                <li><p class="text-sm text-gray-700"><%=  loanCont.formatCurrency(loanObj.loan.principal) %></p></li>
+                <li><p class="font-semibold mt-1 text-green-700">Interest Rate</p></li>
+                <li><p class="text-sm text-gray-700"><%= loanObj.loan.loanRate%>% </p></li>
+              </ul>
+            </div>
+            <div class="flex w-2/4">
+                <ul class=" w-2/4">
+                  <li><p class="font-semibold text-green-700">Release Date</p></li>
+                  <li><p class="text-sm text-gray-700"><%= loanCont.formatDate(loanObj.loan.inceptionDate )  %></p></li>
+                  <li><p class="font-semibold mt-1 text-green-700">Maturity Date</p></li>
+                  <li><p class="text-sm text-gray-700"><%=  loanCont.formatDate(loanObj.loan.loanDueDate ) %> </p></li>
+                </ul>
+                <ul class="">
+                  <li><p class="font-semibold text-green-700">Accrued Charges</p></li>
+                  <li><p class="text-sm text-gray-700"><%= loanBalance.charges %></p></li>
+                  <li><p class="font-semibold mt-1 text-green-700">Outstanding Balance</p></li>
+                  <li class="inline-flex"><p class="text-sm text-gray-700"><%= loanBalance.loanBalance %></p>
+                    <% if (loanBalance.loanBalance >'0.00') { %>
+                      <a href="/payments/new?loanId=<%=loanObj.loan.loanId%>">
+                        <button class="bg-green-200 hover:bg-green-700 text-green-500 font-semibold py-1 px-4 ml-2 rounded inline-flex items-center">
+                          <span class="capitalize text-xs">Pay</span>
+                        </button>
+                      </a>
+                    <% } %>
+                  
+                  </li>
+                </ul>
+            </div>
+        </div>        
+        <!--Loan segment info-->
+        <div class="">
+            <!--Loans details tabs-->
+         <div class="mt-2 border border-1 text-sm py-1 px-2 bg-transparent rounded-md">
+          <div class="flex justify-end ">
+            <a href="/payments/statement?loaneeId=<%= loanObj.loan.loaneeId %>&loanId=<%= loanObj.loan.loanId %>">
+              <button class="border rounded-md hover:text-green-800 font-medium hover:font-semibold mx-1 py-1 px-2 ">
+                Print Statement
+              </button>
+            </a>
+            <a href="/loans/statement?loaneeId=<%= loanObj.loan.loaneeId %>&loanId=<%= loanObj.loan.loanId %>">
+            <button class="border rounded-md hover:text-green-800 font-medium hover:font-semibold mx-1 py-1 px-2 ">
+              Print Debit Note
+            </button>
+          </a>
+           
+          </div>
+        </div>
+        </div>
+         <!--Loan detailed info-->
+         <div class="block mt-4 px-2 py-2 border rounded border-1">
+              <!--Loans Navigation tabs-->
+            <div class="border-b border-b-1 bg-transparent rounded-t-sm">
+              <div class="flex justify-center">
+                <button onclick=showLoanTerms() class="text-gray-700 hover:text-green-800 font-normal hover:font-semibold mx-2 py-2 px-4 ">
+                  Loan Details
+                </button>
+                <button  onclick=showLoanRepay() class="text-gray-700 hover:text-green-800 font-normal hover:font-semibold mx-2 py-2 px-4 ">
+                  Repayments
+                </button>
+                  <button  onclick=showLoanMaturity() class="text-gray-700 font-normal mx-2 py-2 px-4">
+                    Maturity
+                  </button>
+                  <button  onclick=showLoanCollateral() class="text-gray-700 font-normal mx-2 py-2 px-4">
+                    Loan Collateral
+                  </button>
+                  <button  onclick=showLoanDocuments() class="text-gray-700 font-normal mx-2 py-2 px-4">
+                    Documents
+                  </button>
+              </div>
+            </div>
+            <!--Loan Terms details-->
+            <div id="loanTerms" class="mt-4 shadow-md border-t border-green-800 border-t-4 rounded-t-sm">
+              <div class="flex justify-center items-center">
+                <table class="w-full text-xs text-left text-gray-500 " style="height: 50px;">
+                  <thead class="text-xs text-gray-700 capitalize bg-green-50 ">
+                      <tr>
+                        <th scope="col" class="px-4 py-1">Loan Type</th>
+                          <th scope="col" class="px-4 py-1">Release Date</th>
+                          <th scope="col" class="px-4 py-1">Maturity</th>
+                          <th scope="col" class="px-4 py-1 text-center">Maturity Period (days)</th>
+                          <th scope="col" class="px-4 py-1 text-right">Principal</th>
+                          <th scope="col" class="px-4 py-1 text-right">Interest Rate</th>
+                          <th scope="col" class="px-4 py-1 text-right">Status</th>
+                      </tr>
+                  </thead>
+                  <tbody id="loans" class="loans">  
+                            <tr class="cursor-arrow hover:bg-gray-100 border-b dark:border-gray-700">
+                                <td class="px-4 py-1 capitalize"><%= loanObj.loan.loanType%></td>
+                                <td class="px-4 py-1"><%= loanCont.formatDate(loanObj.loan.inceptionDate )%></td>
+                                <td class="px-4 py-1"><%= loanCont.formatDate(loanObj.loan.loanDueDate )%></td>
+                                <td class="px-4 py-1 text-center"><%= loanObj.loan.maturityGap %></td>
+                                <td class=" px-4 py-1 text-right"><%= loanCont.formatCurrency(loanObj.loan.principal)%></td>
+                                <td class="px-4 py-1 text-right"><%= loanObj.loan.loanRate%>%</td>
+                                <td class="px-4 py-1 text-right"> <%=loanObj.loan.loanStatus%></td>
+                            </tr>   
+                  </tbody>
+              </table>
+              </div>
+              <!--Loan terms-->
+            <div class="mt-4 pb-2 bg-transparent">
+                <div >
+                  <div class="flex justify-center">
+                    <div class="text-gray-700 text-center rounded-md font-medium bg-green-100 w-2/4 text-green-900 mx-2 py-1 px-4">
+                      Loan Agreement Terms
+                    </div>
+                    <hr class="bg-green-700 text-green-700 h-4">
+                  </div>
+                  <div class="px-4 mt-2">
+                    <div class="flex justify-center ">
+                      <ul class=" w-2/4">
+                        <li ><p class="font-medium text-gray-800">Principal</p></li>
+                        <li class="mb-2"><p class="text-sm text-gray-700"><%=  loanCont.formatCurrency(loanObj.loan.principal) %></p></li>
+                        <li><p class="font-medium text-gray-800">Release Date</p></li>
+                        <li><p class="text-sm text-gray-700"><%= loanCont.formatDate(loanObj.loan.inceptionDate ) %></p></li>
+                      </ul>
+                      <ul class=" w-2/4">
+                        <li><p class="font-medium text-gray-800">Interest Rate</p></li>
+                        <li class="mb-2"><p class="text-sm text-gray-700"><%= loanObj.loan.loanRate%>%</p></li>
+                        <li><p class="font-medium text-gray-800">Contract Length</p></li>
+                        <li><p class="text-sm text-gray-700"><%= loanObj.loan.maturityGap %> day(s)</p></li>
+                      </ul>
+                      <ul class=" w-2/4">
+                        <li><p class="font-medium text-gray-800">Interest Start Date</p></li>
+                        <li class="mb-2"><p class="text-sm text-gray-700"><%= loanCont.formatDate(loanObj.loan.inceptionDate )%></p></li>
+                        <li><p class="font-medium text-gray-800">Repayment Plan</p></li>
+                        <li><p class="text-sm text-gray-700">every <%= loanObj.loan.maturityGap %> day(s)</p></li>
+                      </ul>
+                      <ul class=" w-2/4">
+                        <li><p class="font-medium text-gray-800">Repayment Interest </p></li>
+                        <li class="flex mb-2"><p class="text-sm text-gray-700"><%= loanObj.loan.repaymentPlan.penaltyRate%>%  <p class=" flex text-xs px-1">(after repayment date) </p> </p></li>
+                        <li><p class="font-medium text-gray-800">Maturity Interest</p></li>
+                        <li class="flex"><p class="text-sm text-gray-700"><%= loanObj.loan.loanRate%>%  <p class="flex text-xs px-1">(after loan mature) </p> </p></li>
+                      </ul>
+                    
+                    </div>
+                  </div>
+                </div>
+                <div class="mt-4" >
+                  <div class="flex justify-center">
+                    <div class="text-gray-700 text-center rounded-md font-medium bg-green-100 w-2/4 text-green-900 mx-2 py-1 px-4">
+                      Loan Fee & Penalties
+                    </div>
+                    <hr class="bg-green-700 text-green-700 h-4">
+                  </div>
+                  <div class="px-4 mt-2">
+                    <div class="flex ">
+                      <ul class=" w-2/4">
+                        <li><p class="font-medium text-gray-800">Service Fee</p></li>
+                        <li><p class="text-sm text-gray-700"><%= loanCont.formatCurrency(loanObj.loan.serviceFee)%></p></li>
+                      </ul>
+                      <ul class=" w-2/4">
+                        <li><p class="font-medium text-gray-800">Insurance Fee</p></li>
+                        <li><p class="text-sm text-gray-700"><%= loanCont.formatCurrency(loanObj.loan.insuranceFee)%></p></li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+             <!--Loan repayments details-->
+             <div id="loanRepay" class="hidden mt-4 shadow-md border-t border-green-800 border-t-4 rounded-t-sm">
+              <div class="flex justify-center items-center">
+                <table class="w-full text-xs text-left text-gray-500 " style="height: 50px;">
+                  <thead class="text-xs text-gray-700 capitalize bg-green-50 ">
+                      <tr>
+                          <th scope="col" class="px-4 py-1">Loan Id</th>
+                          <th scope="col" class="px-4 py-1">Borrower</th>
+                          <th scope="col" class="px-4 py-1 text-center">Due Date</th>
+                          <th scope="col" class="px-4 py-1 text-right">Principal</th>
+                          <th scope="col" class="px-4 py-1 text-right">Fees</th>
+                          <th scope="col" class="px-4 py-1 text-right">Penalty</th>
+                          <th scope="col" class="px-4 py-1 text-right">Amount Paid</th>
+                          <th scope="col" class="px-4 py-1 text-right">Balance</th>
+                      </tr>
+                  </thead>
+                  <tbody id="loans" class="loans">
+                    <% var repay= loanObj.loan.repaymentPlan.paymentSchedule%> 
+                    <% for( let i = 0; i < repay.length; i++ ) { %>
+                      <tr class="cursor-arrow hover:bg-gray-100 border-b dark:border-gray-700">
+                          <td class="px-4 py-1"><%= loanObj.loan.loanId %> </td>
+                          <td class="px-4 py-1"><%= loanObj.loan.loaneeId %></td>
+                          <td class="px-4 py-1 text-center"><%= loanCont.formatDate(repay[i].dueDate)%></td>
+                          <td class=" px-4 py-1 text-right"><%= loanCont.formatCurrency(repay[i].installment)%></td>
+                          <td class=" px-4 py-1 text-right"><%= loanCont.formatCurrency(repay[i].fees)%></td>
+                          <td class=" px-4 py-1 text-right"><%= loanCont.formatCurrency(repay[i].fees)%></td>
+                          <td class=" px-4 py-1 text-right"><%= loanCont.formatCurrency(0)%></td>
+                          <td class="px-4 py-1 text-right"><%= loanCont.formatCurrency(repay[i].fees+repay[i].installment)%></td>
+                      </tr>    
+                    <% } %>
+                          
+                  </tbody>
+              </table>
+              </div>
+            </div>
+            <!--Loan maturity details-->
+            <div id="loanMaturity" class="hidden mt-4 shadow-md border-t border-green-800 border-t-4 rounded-t-sm">
+              <div class="flex justify-center items-center">
+                <table class="w-full text-xs text-left text-gray-500 " style="height: 50px;">
+                  <thead class="text-xs text-gray-700 capitalize bg-green-50 ">
+                      <tr>
+                        <th scope="col" class="px-4 py-1">Loan Id</th>
+                          <th scope="col" class="px-4 py-1 text-center">Date Matured</th>
+                          <th scope="col" class="px-4 py-1  text-right">Principal</th>
+                          <th scope="col" class="px-4 py-1  text-right">Interest</th>
+                          <th scope="col" class="px-4 py-1  text-right">Penalty</th>
+                          <th scope="col" class="px-4 py-1 text-right">Balance</th>
+                          
+                      </tr>
+                  </thead>
+                  <tbody id="loans" class="loans">
+                              <!---Check customer.js--->   
+                            <tr class="cursor-arrow hover:bg-gray-100 border-b dark:border-gray-700">
+                                <% var matured= loanObj.maturedLoans%> 
+                                <% for( let i = 0; i < matured.length; i++ ) { %>
+                                  <tr class="cursor-arrow hover:bg-gray-100 border-b dark:border-gray-700">
+                                      <td class="px-4 py-1"><%= loanObj.loan.loanId %> </td>
+                                      <td class="px-4 py-1 text-center"><%= loanCont.formatDate(matured[i].dueDate)%></td>
+                                      <td class=" px-4 py-1 text-right"><%= loanCont.formatCurrency(matured[i].loanAmount)%></td>
+                                      <td class=" px-4 py-1 text-right"><%= loanCont.formatCurrency(-1)%></td>
+                                      <td class=" px-4 py-1 text-right"><%= loanCont.formatCurrency(-1)%></td>
+                                      <td class="px-4 py-1 text-right"><%= loanCont.formatCurrency(-1)%></td>
+                                  </tr>    
+                                <% } %>
+                            </tr>   
+                  </tbody>
+              </table>
+              </div>
+             
+            </div>
+             <!--Loan collateral details-->
+             <div id="loanCollateral" class="hidden mt-4 shadow-md border-t border-green-800 border-t-4 rounded-t-sm">
+              <div class="flex justify-center items-center">
+                <table class="w-full text-xs text-left text-gray-500 " style="height: 50px;">
+                  <thead class="text-xs text-gray-700 capitalize bg-green-50 ">
+                      <tr>
+                        <th scope="col" class="px-4 py-1">Loan Type</th>
+                          <th scope="col" class="px-4 py-1">Release Date</th>
+                          <th scope="col" class="px-4 py-1">Maturity</th>
+                          <th scope="col" class="px-4 py-1 text-center">Maturity Period (days)</th>
+                          <th scope="col" class="px-4 py-1 text-right">Principal</th>
+                          <th scope="col" class="px-4 py-1 text-right">Interest Rate</th>
+                          <th scope="col" class="px-4 py-1 text-right">Status</th>
+                      </tr>
+                  </thead>
+                  <tbody id="loans" class="loans">
+                              <!---Check customer.js--->   
+                            <tr class="cursor-arrow hover:bg-gray-100 border-b dark:border-gray-700">
+                                <td class="px-4 py-1">${loan.loanDate}</td>
+                                <td class="px-4 py-1">${loan.type}</td>
+                                <td class="px-4 py-1"><%= loanCont.formatDate(loanObj.loan.inceptionDate ) %></td>
+                                <td class="px-4 py-1 text-center"><%= loanObj.loan.maturityGap %></td>
+                                <td class=" px-4 py-1 text-right">${loanAmount}</td>
+                                <td class="px-4 py-1 text-right"> ${interest}</td>
+                                <td class="px-4 py-1 text-right"> ${balance}</td>
+                            </tr>   
+                  </tbody>
+              </table>
+              </div>
+              <!--Loan terms-->
+            <div class="mt-4 pb-2 bg-transparent">
+                <div >
+                  <div class="flex justify-center">
+                    <div class="text-gray-700 text-center rounded-md font-medium bg-green-100 w-2/4 text-green-900 mx-2 py-1 px-4">
+                      Loan Agreement Terms
+                    </div>
+                    <hr class="bg-green-700 text-green-700 h-4">
+                  </div>
+                  <div class="px-4 mt-2">
+                    <div class="flex justify-center ">
+                      <ul class=" w-2/4">
+                        <li ><p class="font-medium text-gray-800">Principal</p></li>
+                        <li class="mb-2"><p class="text-sm text-gray-700"><%= loanObj.loan.loanAmount %></p></li>
+                        <li><p class="font-medium text-gray-800">Release Date</p></li>
+                        <li><p class="text-sm text-gray-700"><%= loanCont.formatDate(loanObj.loan.inceptionDate ) %></p></li>
+                      </ul>
+                      <ul class=" w-2/4">
+                        <li><p class="font-medium text-gray-800">Interest Rate</p></li>
+                        <li class="mb-2"><p class="text-sm text-gray-700"><%= loanObj.loan.loanRate%>%</p></li>
+                        <li><p class="font-medium text-gray-800">Contract Length</p></li>
+                        <li><p class="text-sm text-gray-700"><%= loanObj.loan.maturityGap %> day(s)</p></li>
+                      </ul>
+                      <ul class=" w-2/4">
+                        <li><p class="font-medium text-gray-800">Interest Start Date</p></li>
+                        <li class="mb-2"><p class="text-sm text-gray-700"><%= loanCont.formatDate(loanObj.loan.inceptionDate )%></p></li>
+                        <li><p class="font-medium text-gray-800">Repayment Plan</p></li>
+                        <li><p class="text-sm text-gray-700">every <%= loanObj.loan.maturityGap %> day(s)</p></li>
+                      </ul>
+                      <ul class=" w-2/4">
+                        <li><p class="font-medium text-gray-800">Repayment Interest </p></li>
+                        <li class="flex mb-2"><p class="text-sm text-gray-700"><%= loanObj.loan.repaymentPlan.penaltyRate%>% <p class=" flex text-xs px-1">(after repayment date) </p> </p></li>
+                        <li><p class="font-medium text-gray-800">Maturity Interest</p></li>
+                        <li class="flex"><p class="text-sm text-gray-700"><%= loanObj.loan.loanRate%>%  <p class="flex text-xs px-1">(after loan mature) </p> </p></li>
+                      </ul>
+                    
+                    </div>
+                  </div>
+                </div>
+                <div class="mt-4" >
+                  <div class="flex justify-center">
+                    <div class="text-gray-700 text-center rounded-md font-medium bg-green-100 w-2/4 text-green-900 mx-2 py-1 px-4">
+                      Loan Fee & Penalties
+                    </div>
+                    <hr class="bg-green-700 text-green-700 h-4">
+                  </div>
+                  <div class="px-4 mt-2">
+                    <div class="flex ">
+                      <ul class=" w-2/4">
+                        <li><p class="font-medium text-gray-800">Insurance Fee</p></li>
+                        <li><p class="text-sm text-gray-700"><%= loanObj.loan.loanAmount %></p></li>
+                      </ul>
+                      <ul class=" w-2/4">
+                        <li><p class="font-medium text-gray-800">Insurance Fee</p></li>
+                        <li><p class="text-sm text-gray-700"><%= loanObj.loan.loanAmount %></p></li>
+                      </ul>
+                      <ul class=" w-2/4">
+                        <li><p class="font-medium text-gray-800">Insurance Fee</p></li>
+                        <li><p class="text-sm text-gray-700"><%= loanObj.loan.loanAmount %></p></li>
+                      </ul>
+                      <ul class=" w-2/4">
+                        <li><p class="font-medium text-gray-800">Insurance Fee</p></li>
+                        <li><p class="text-sm text-gray-700"><%= loanObj.loan.loanAmount %></p></li>
+                      </ul>
+                    
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+             <!--Loan documents details-->
+             <div id="loanDocuments" class="hidden mt-4 shadow-md border-t border-green-800 border-t-4 rounded-t-sm">
+              <div class="flex justify-center items-center">
+                <table class="w-full text-xs text-left text-gray-500 " style="height: 50px;">
+                  <thead class="text-xs text-gray-700 capitalize bg-green-50 ">
+                      <tr>
+                        <th scope="col" class="px-4 py-1">Loan Type</th>
+                          <th scope="col" class="px-4 py-1">Release Date</th>
+                          <th scope="col" class="px-4 py-1">Maturity</th>
+                          <th scope="col" class="px-4 py-1 text-center">Maturity Period (days)</th>
+                          <th scope="col" class="px-4 py-1 text-right">Principal</th>
+                          <th scope="col" class="px-4 py-1 text-right">Interest Rate</th>
+                          <th scope="col" class="px-4 py-1 text-right">Status</th>
+                      </tr>
+                  </thead>
+                  <tbody id="loans" class="loans">
+                              <!---Check customer.js--->   
+                            <tr class="cursor-arrow hover:bg-gray-100 border-b dark:border-gray-700">
+                                <td class="px-4 py-1">${loan.loanDate}</td>
+                                <td class="px-4 py-1">${loan.type}</td>
+                                <td class="px-4 py-1"><%= loanCont.formatDate(loanObj.loan.inceptionDate ) %></td>
+                                <td class="px-4 py-1 text-center"><%= loanObj.loan.maturityGap %></td>
+                                <td class=" px-4 py-1 text-right">${loanAmount}</td>
+                                <td class="px-4 py-1 text-right"> ${interest}</td>
+                                <td class="px-4 py-1 text-right"> ${balance}</td>
+                            </tr>   
+                  </tbody>
+              </table>
+              </div>
+              <!--Loan terms-->
+            <div class="mt-4 pb-2 bg-transparent">
+                <div >
+                  <div class="flex justify-center">
+                    <div class="text-gray-700 text-center rounded-md font-medium bg-green-100 w-2/4 text-green-900 mx-2 py-1 px-4">
+                      Loan Agreement Terms
+                    </div>
+                    <hr class="bg-green-700 text-green-700 h-4">
+                  </div>
+                  <div class="px-4 mt-2">
+                    <div class="flex justify-center ">
+                      <ul class=" w-2/4">
+                        <li ><p class="font-medium text-gray-800">Principal</p></li>
+                        <li class="mb-2"><p class="text-sm text-gray-700"><%= loanObj.loan.loanAmount %></p></li>
+                        <li><p class="font-medium text-gray-800">Release Date</p></li>
+                        <li><p class="text-sm text-gray-700"><%= loanCont.formatDate(loanObj.loan.inceptionDate ) %></p></li>
+                      </ul>
+                      <ul class=" w-2/4">
+                        <li><p class="font-medium text-gray-800">Interest Rate</p></li>
+                        <li class="mb-2"><p class="text-sm text-gray-700"><%= loanObj.loan.loanRate%>%</p></li>
+                        <li><p class="font-medium text-gray-800">Contract Length</p></li>
+                        <li><p class="text-sm text-gray-700"><%= loanObj.loan.maturityGap %> day(s)</p></li>
+                      </ul>
+                      <ul class=" w-2/4">
+                        <li><p class="font-medium text-gray-800">Interest Start Date</p></li>
+                        <li class="mb-2"><p class="text-sm text-gray-700"><%= loanCont.formatDate(loanObj.loan.inceptionDate )%></p></li>
+                        <li><p class="font-medium text-gray-800">Repayment Plan</p></li>
+                        <li><p class="text-sm text-gray-700">every <%= loanObj.loan.maturityGap %> day(s)</p></li>
+                      </ul>
+                      <ul class=" w-2/4">
+                        <li><p class="font-medium text-gray-800">Repayment Interest </p></li>
+                        <li class="flex mb-2"><p class="text-sm text-gray-700"><%= loanObj.loan.repaymentPlan.penaltyRate%>%  <p class=" flex text-xs px-1">(after repayment date) </p> </p></li>
+                        <li><p class="font-medium text-gray-800">Maturity Interest</p></li>
+                        <li class="flex"><p class="text-sm text-gray-700"><%= loanObj.loan.loanRate%>%  <p class="flex text-xs px-1">(after loan mature) </p> </p></li>
+                      </ul>
+                    
+                    </div>
+                  </div>
+                </div>
+                <div class="mt-4" >
+                  <div class="flex justify-center">
+                    <div class="text-gray-700 text-center rounded-md font-medium bg-green-100 w-2/4 text-green-900 mx-2 py-1 px-4">
+                      Loan Fee & Penalties
+                    </div>
+                    <hr class="bg-green-700 text-green-700 h-4">
+                  </div>
+                  <div class="px-4 mt-2">
+                    <div class="flex ">
+                      <ul class=" w-2/4">
+                        <li><p class="font-medium text-gray-800">Insurance Fee</p></li>
+                        <li><p class="text-sm text-gray-700"><%= loanObj.loan.loanAmount %></p></li>
+                      </ul>
+                      <ul class=" w-2/4">
+                        <li><p class="font-medium text-gray-800">Insurance Fee</p></li>
+                        <li><p class="text-sm text-gray-700"><%= loanObj.loan.loanAmount %></p></li>
+                      </ul>
+                      <ul class=" w-2/4">
+                        <li><p class="font-medium text-gray-800">Insurance Fee</p></li>
+                        <li><p class="text-sm text-gray-700"><%= loanObj.loan.loanAmount %></p></li>
+                      </ul>
+                      <ul class=" w-2/4">
+                        <li><p class="font-medium text-gray-800">Insurance Fee</p></li>
+                        <li><p class="text-sm text-gray-700"><%= loanObj.loan.loanAmount %></p></li>
+                      </ul>
+                    
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+      </div>
+      </div>
+    </div>
+    <%- include ('../components/foot') %> 
+</body>
+</script>
+</html>

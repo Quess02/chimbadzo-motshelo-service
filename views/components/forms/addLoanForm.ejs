@@ -1,0 +1,259 @@
+<form action="/loans/add" method="post" id="addLoanForm" class="addLoanForm">
+   
+    <div class=" border-t border-green-800 border-t-4 rounded-t-sm px-4 py-2">
+        <div class="grid grid-cols-4 ">
+            <div class="col-span-2 pr-1 rounded-lg">
+                <div class=" h-full  ">
+                    <div class="text-green-700 text-md font-medium">New Loan Application</div>
+                    <div class="text-gray-700 text-xs">Capture Loan Terms</div>
+                </div>
+            </div>  
+        </div>
+        <div class="grid gap-2 grid-cols-4">
+            <div class=" col-span-2 mb-2"> 
+                <label for="customerNo"  class="flex-1 text-sm font-medium text-gray-900 dark:text-white">Borrower</label>
+                <select  required type="text" name="loaneeId" id="loaneeId" class="flex-1 font-medium text-gray-700 text-sm bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-400 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="Jon Gary" required="">
+                    <option value=""><--Select--></option>
+                    <option value="100D0CA5">Precious Kanda</option>
+                    <option value="D12FBF73">Botlhe Kgope</option>
+                </select>    
+            </div>
+            <div class=" col-span-2 mb-2"> 
+                <label for="customerNo"  class="flex-1 text-sm font-medium text-gray-900 dark:text-white">Loan Type</label>
+                <select  required type="text" name="loanType" id="loanType"  class="flex-1 font-medium text-gray-700 text-sm bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-400 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="Jon Gary" required="">
+                    <option value=""><--Select--></option>
+                    <option value="pension loan">Pension Loan</option>
+                    <option value="personal loan">Personal Loan</option>
+                    <option value="student loan">Student Loan</option>
+                    <option value="business loan">Business Loan</option>
+                </select>    
+            </div>
+          
+           
+        </div>
+        <div class="grid gap-2 grid-cols-4">
+          
+                <div class=" col-span-2 mb-2"> 
+                    <label for="contactPerson" class="flex-1  text-sm font-medium text-gray-900 dark:text-white">Principal Amount</label>
+                    <input  required type="number" name="loanAmt" id="loanAmt" class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-600 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="" required="">
+                </div>
+                <div class="col-span-2 mb-2 "> 
+                    <label for="customername" class="flex-1 text-sm font-medium text-gray-900 dark:text-white">Release Date</label>
+                    <div class="flex-1 px-0 m-0">
+                        <input type="date"required name="loanDate" id="loanDate" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-red-200 focus:border-red-200 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="" required="">
+                    </div>
+                </div>
+        </div>
+        <div class="grid gap-2 grid-cols-4">
+            <div class="col-span-2 grid gap-2 grid-cols-4">
+                <div class="col-span-3 mb-2"> 
+                    <label for="positon" class="flex-1  text-sm font-medium text-gray-900 dark:text-white">Loan Period</label>
+                    <input type="number" name="gap" id="gap" class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-600 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="" required="">
+                </div>
+            
+                <div class="col-span-1 mb-2"> 
+                    <label for="positon" class="flex-1  text-sm font-medium text-white">They will</label>
+                    <select  type="number" name="gapMult" id="gapMult" class="flex-1 font-medium text-gray-700 text-sm bg-gray-50 border border-gray-300 rounded-lg ring-0 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="Jon Gary" >
+                        <option value=1>Day(s)</option>
+                        <option value=7>Week(s)</option>
+                        <option value=30>Month(s)</option>
+                        <option value=360>Years(s)</option>
+
+                    </select>                    
+                </div> 
+            </div>
+            <div class="col-span-2 mb-2"> 
+                <label for="vatNo" class="flex-1 text-sm font-medium text-gray-900 dark:text-white">Maturity Date </label>
+                <input type="date" name="dueDate" id="dueDate" readonly="true" class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-600 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="">
+            </div> 
+        </div>
+    
+        <div class="flex justify-center items-center font-medium text-sm py-2 text-green-700">
+            <div class=" cursor-pointer px-4" onclick="Contact()">Loan Interest & Penalties</div>
+            <hr class="w-6 ">
+            <div class="  cursor-pointer px-4 " onclick="address()">Repayment & Fees</div>
+            <hr class="w-6">
+            <div class=" cursor-pointer px-4 " onclick="persons()"> Collateral</div>   
+            <hr class="w-6">
+            <div class=" cursor-pointer px-4 " onclick="persons()">Documents</div>   
+
+        </div>
+        <div class="overflow-y-auto " style="height: 200px;">
+            <div class="block mb-4 address hidden">
+                <div class="flex justify-center ">
+                    <div class="">
+
+                        <div class=" grid gap-2 grid-cols-4">
+                            <div class="col-span-2 mb-2"> 
+                                <label for="positon" class="flex-1  text-sm font-medium text-gray-900 dark:text-white">Fixed Late Payment Penalty</label>
+                                <input type="number" name="penaltyRate" id="penaltyRate" class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-600 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="">
+                            </div>
+                            <div class="col-span-1 mb-2"> 
+                                <label for="positon" class="flex-1  text-sm font-medium text-gray-900 dark:text-white">Recurring</label>
+                                <input type="number" name="penaltyRateRec" id="penaltyRateRec" class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-600 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="" >
+                            </div>
+                            <div class="col-span-1 mb-2"> 
+                                <label for="positon" class="flex-1  text-sm font-medium text-white">They will</label>
+                                <select  required type="text" name="penaltyRateRecFreq" id="penaltyRateRecFreq" class="flex-1 font-medium text-gray-700 text-sm bg-gray-50 border border-gray-300 rounded-lg ring-0 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="Jon Gary" >
+                                    <option value=1>Day(s)</option>
+                                    <option value=7>Week(s)</option>
+                                    <option value=30>Monthly</option>
+                                    <option value=360>Anually</option>
+            
+                                </select>                    
+                            </div> 
+                            
+                        </div>
+                        <div class=" grid gap-2 grid-cols-4">
+                            <div class="col-span-2 mb-2"> 
+                                <label for="positon" class="flex-1  text-sm font-medium text-gray-900 dark:text-white">Late Payment Penalty Rate</label>
+                                <input type="number"  name="fixedPenalty" id="fixedPenalty" class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-600 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="">
+                            </div>
+                            <div class="col-span-1 mb-2"> 
+                                <label for="positon" class="flex-1  text-sm font-medium text-gray-900 dark:text-white">Recurring</label>
+                                <input type="number" name="fixedPenaltyRec" id="fixedPenaltyRec" class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-600 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="">
+                            </div>
+                            <div class="col-span-1 mb-2"> 
+                                <label for="positon" class="flex-1  text-sm font-medium text-white">They will</label>
+                                <select  required type="text" name="fixedPenaltyRecFreq" id="fixedPenaltyRecFreq" class="flex-1 font-medium text-gray-700 text-sm bg-gray-50 border border-gray-300 rounded-lg ring-0 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="Jon Gary" >
+                                    <option value=1>Daily</option>
+                                    <option value=7>Weekly</option>
+                                    <option value=30>Monthly</option>
+                                    <option value=360>Anually</option>
+            
+                                </select>                    
+                            </div> 
+                            
+                        </div>
+    
+                        <div class=" grid gap-2 grid-cols-4">
+                            <div class="col-span-3 mb-2"> 
+                                <label for="positon" class="flex-1  text-sm font-medium text-gray-900 dark:text-white">Grace Period</label>
+                                <input type="number" name="gracePeriod" id="gracePeriod" class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-600 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="" >
+                            </div>
+                            <div class="col-span-1 mb-2"> 
+                                <label for="positon" class="flex-1  text-sm font-medium text-white">They will</label>
+                                <select  required type="text" name="gracePeriodMult" id="gracePeriodMult" class="flex-1 font-medium text-gray-700 text-sm bg-gray-50 border border-gray-300 rounded-lg ring-0 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="Jon Gary" >
+                                    <option value=1>Day(s)</option>
+                                    <option value=7>Week(s)</option>
+                                    <option value=30>Month(s)</option>
+                                    <option value=360>Years(s)</option>
+                                </select>                    
+                            </div> 
+                        </div>
+                        <div class=" grid gap-2 grid-cols-4">
+                           
+                            <div class="col-span-1 mb-2"> 
+                                <label for="positon" class="flex-1  text-sm font-medium text-gray-900 dark:text-white">Repayment Cycle</label>
+                                <select  required type="text" name="repaymentCycle" id="repaymentCycle" class="flex-1 font-medium text-gray-700 text-sm bg-gray-50 border border-gray-300 rounded-lg ring-0 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="Jon Gary">
+                                    <option value=1>Daily</option>
+                                    <option value=7>Weekly</option>
+                                    <option value=30>Monthly</option>
+                                    <option value=360>Anually</option>
+            
+                                </select>                    
+                            </div> 
+                            <div class="col-span-1 mb-2"> 
+                                <label for="positon" class="flex-1  text-sm font-medium text-gray-900 dark:text-white">Service Fee</label>
+                                <input type="number" name="serviceFee" id="serviceFee" class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-600 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="" >
+          
+                            </div> 
+                            <div class="col-span-1 mb-2"> 
+                                <label for="positon" class="flex-1  text-sm font-medium text-gray-900 dark:text-white">Insurance Fee</label>
+                                <input type="number" name="insuranceFee" id="insuranceFee" class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-600 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="" >
+          
+                            </div> 
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="flex justify-center contact">
+                <div class="">
+                    <div class=" grid gap-2 grid-cols-4">
+                        <div class="col-span-2 mb-2"> 
+                            <label for="positon" class="flex-1  text-sm font-medium text-gray-900 dark:text-white">Maturity Interest Rate</label>
+                            <input type="number" name="loanRate" id="loanRate" class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-600 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="" required>
+                        </div>
+                        <div class="col-span-1 mb-2"> 
+                            <label for="positon" class="flex-1  text-sm font-medium text-gray-900 dark:text-white">Grace Period</label>
+                            <input type="number" name="gracePeriodMaturity" id="gracePeriodMaturity" class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-600 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="">
+                        </div>
+                        <div class="col-span-1 mb-2"> 
+                            <label for="positon" class="flex-1  text-sm font-medium text-white">They will</label>
+                            <select  required type="text" name="gracePeriodMaturityGap" id="gracePeriodMaturityGap" class="flex-1 font-medium text-gray-700 text-sm bg-gray-50 border border-gray-300 rounded-lg ring-0 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="">
+                                <option value=1>Day(s)</option>
+                                <option value=7>Week(s)</option>
+                                <option value=30>Month(s)</option>
+                                <option value=360>Year(s)</option>
+        
+                            </select>                    
+                        </div> 
+                        
+                    </div>
+                    <div class=" grid gap-2 grid-cols-4">
+                        <div class="col-span-1 mb-2"> 
+                            <label for="positon" class="flex-1  text-sm font-medium text-gray-900 dark:text-white">Fixed Late Payment Penalty</label>
+                            <input type="number" onchange="hideInput('latePenaltyRate','fixedInterestPenalty')" name="fixedInterestPenalty" id="fixedInterestPenalty" class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-600 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="" >
+                        </div>
+                        <div class="col-span-1 mb-2"> 
+                            <label for="positon" class="flex-1  text-sm font-medium text-gray-900 dark:text-white">Late Payment Penalty Rate</label>
+                            <input type="number"  onchange="hideInput('fixedInterestPenalty','latePenaltyRate')" name="latePenaltyRate" id="latePenaltyRate" class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-600 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="">
+                        </div>
+                       
+                        <div class="col-span-1 mb-2"> 
+                            <label for="positon" class="flex-1  text-sm font-medium text-gray-900 dark:text-white">Recurring</label>
+                            <input type="number" name="fixedInterestPenaltyRec" id="fixedInterestPenaltyRec" class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-600 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="">
+                        </div>
+                        <div class="col-span-1 mb-2"> 
+                            <label for="positon" class="flex-1  text-sm font-medium text-white">They will</label>
+                            <select  required type="text" name="fixedInterestPenaltyRecFreq" id="fixedInterestPenaltyRecFreq" class="flex-1 font-medium text-gray-700 text-sm bg-gray-50 border border-gray-300 rounded-lg ring-0 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="">
+                                <option value=1>Day(s)</option>
+                                <option value=7>Week(s)</option>
+                                <option value=30>Month(s)</option>
+                                <option value=360>Year(s)</option>
+
+        
+                            </select>                    
+                        </div> 
+                    </div>
+                </div>
+            </div>
+            <div class="persons hidden mt-4">
+                <div class="col-span-1 mb-2"> 
+                    <label for="positon" class="flex-1  text-sm font-medium text-gray-900 dark:text-white">Recurring</label>
+                    <input type="file" name="dec" id="dec" class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-600 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="">
+                </div>
+            </div>
+           
+        </div>
+     
+    </div>
+    <div class="">
+        <div class="flex justify-end mt-2">
+        <input type="submit" value="Save Loan"   type="button" class="text-white bg-green-600 hover:bg-green-800 focus:ring-4 focus:outline-none focus:ring-green-300 dark:focus:ring-green-800 font-medium rounded-lg text-sm inline-flex items-center px-5 py-2 text-center mr-2">
+            
+        <button type="button" class="text-gray-500 bg-white hover:bg-gray-100 focus:ring-4 focus:outline-none focus:ring-gray-200 rounded-lg border border-gray-200 text-sm font-medium px-5 py-2 hover:text-gray-900 focus:z-10 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-500 dark:hover:text-white dark:hover:bg-gray-600 dark:focus:ring-gray-600">Cancel</button>
+    </div>
+    </div>
+    
+  
+</form>
+<script>
+  
+    $('#customername').on('change', () => {
+    var customerName = $('#customername').val();
+    $.get(`/customer/${customerName}`, (response) => {
+      if (response.found) {
+        $('#customername').removeClass('border-gray-300');
+        $('#customername').addClass('border-red-300');
+        $("#group").append('<p class="text-red-300 py-1 text-xs">customer name already exist</p>')
+       
+      } else {
+        // Customer does not exist, do something here
+        $('#customername').removeClass('border-red-300');
+        $('#customername').addClass('border-gray-300');
+        $("#group").html('<p class="text-red-300 text-xs"></p>')
+      }
+    });
+  });
+</script>

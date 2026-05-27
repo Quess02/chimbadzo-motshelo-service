@@ -1,0 +1,422 @@
+<form action="/loanees/add" method="post" id="addLoanForm" class="addLoanForm" enctype="multipart/form-data" >
+    <div class="border-t border-green-800 border-t-4 rounded-t-sm px-4 py-2">
+        <div class="mb-2  grid grid-cols-4 ">
+            <div class="col-span-2 pr-1 rounded-lg">
+                <div class=" h-full  ">
+                    <div class="text-green-700 text-md font-medium">New Borrower</div>
+                    <div class="text-gray-700 text-xs">Capture Borrowers Information</div>
+                </div>
+            </div>  
+        </div>
+        <div class="mb-2"> 
+            <label for="customerNo"  class="flex-1 text-sm font-medium text-gray-900 dark:text-white">Type</label>
+            <select  required type="text" name="type" id="type" class="flex-1 font-medium text-gray-700 text-sm bg-gray-50 border border-gray-300 rounded-lg ring-0 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="Jon Gary" >
+                <option value='individual'>Individual</option>
+                <option value='cooporate'>Cooporate</option>
+            </select>     
+        </div>
+        <div class="grid gap-2 grid-cols-4">
+            <div class=" col-span-1 mb-2"> 
+                <label for="customerNo"  class="flex-1 text-sm font-medium text-gray-900 dark:text-white">Salutation</label>
+                <select  required type="text" name="salutation" id="salutation" class="flex-1 font-medium text-gray-700 text-sm bg-gray-50 border border-gray-300 rounded-lg ring-0 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="Jon Gary" >
+                    <option value='Mr'>Mr</option>
+                    <option value='Mrs'>Mrs</option>
+                    <option value='Ms'>Ms</option>
+                    <option value='Hon'>Hon</option>
+                    <option value='Dr'>Dr</option>
+                    <option value='HE'>HE</option>
+                    <option value='Prof'>Prof</option>
+                </select>     
+            </div>
+            <div class=" col-span-1 mb-2"> 
+                <label for="customerNo"  class="flex-1 text-sm font-medium text-gray-900 dark:text-white">Firstname</label>
+                <input  required type="text" name="firstname" id="firstname" class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-600 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="" required="">
+   
+            </div>
+            <div class=" col-span-1 mb-2"> 
+                <label for="customerNo"  class="flex-1 text-sm font-medium text-gray-900 dark:text-white">Lastname</label>
+                <input  required type="text" name="lastname" id="lastname" class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-600 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="" required="">
+   
+            </div>
+            <div class=" col-span-1 mb-2"> 
+                <label for="customerNo"  class="flex-1 text-sm font-medium text-gray-900 dark:text-white">Nationality</label>
+                <select  required type="text" name="nationality" id="nationality" class="flex-1 font-medium text-gray-700 text-sm bg-gray-50 border border-gray-300 rounded-lg ring-0 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="Jon Gary" >
+                    <option value='botswana'>Botswana</option>
+                    <option value='Zimbabwe'>Zimbabwe</option>
+                    <option value='South Africa'>South Africa</option>
+                </select>     
+            </div>
+           
+           
+          
+        </div>
+       
+        <div class="grid gap-2 grid-cols-4">
+            <div class=" col-span-1 mb-2"> 
+                <label for="customerNo"  class="flex-1 text-sm font-medium text-gray-900 dark:text-white">National Identity No</label>
+                <input  required type="text" name="idNo" id="idNo" class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-600 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="" required="">
+   
+            </div>
+            <div class=" col-span-1 mb-2"> 
+                <label for="customerNo"  class="flex-1 text-sm font-medium text-gray-900 dark:text-white">Gender</label>
+                <select  required type="text" name="gender" id="gender" class="flex-1 font-medium text-gray-700 text-sm bg-gray-50 border border-gray-300 rounded-lg ring-0 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="Jon Gary" >
+                    <option value='m'>Male</option>
+                    <option value='f'>Female</option>
+                    <option value='other'>Other</option>
+                </select>      
+            </div>
+            <div class=" col-span-1 mb-2"> 
+                <label for="customerNo"  class="flex-1 text-sm font-medium text-gray-900 dark:text-white">Date of birth</label>
+                <input  required type="date" name="dob" id="dob" class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-600 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="" required="">
+   
+            </div>
+           
+            <div class=" col-span-1 mb-2"> 
+                <label for="customerNo"  class="flex-1 text-sm font-medium text-gray-900 dark:text-white">Consultant</label>
+                <select  required type="text" name="consultant" id="consultant" class="flex-1 font-medium text-gray-700 text-sm bg-gray-50 border border-gray-300 rounded-lg ring-0 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="Jon Gary" >
+                    <option value='Kgosi Lorde'>Kgosi Lorde</option>
+                    <option value='Kabo Tom'>Kabo Tom</option>
+                </select>        
+            </div>
+          
+           
+        </div>
+
+        <div class="flex justify-center items-center font-medium text-md   py-2 text-green-700">
+            <div class="navi cursor-pointer px-4" onclick="Contact(this)">Personal Info</div>
+            <hr class="w-6 ">
+            <div class="navi  cursor-pointer px-4 " onclick="address()">Contact Details</div>
+            <hr class="w-6">
+            <div class="navi cursor-pointer px-4 " onclick="persons()">Banking Details</div>   
+            <hr class="w-6">
+            <div class="navi cursor-pointer px-4 " onclick="documents()">Documents</div>   
+
+        </div>
+        <div class="overflow-y-auto " style="height: 200px;">
+            <div class="contact">
+                <div>
+                     <!--Marital Status-->
+                     <div class=" px-4 py-2">
+                        <div class="border-b border-green-800 border-b-2 rounded-t-sm mb-2  grid grid-cols-4 ">
+                            <div class="text-green-700 text-sm font-medium">Marital Status</div>  
+                        </div>
+                        <div class=" grid gap-2 grid-cols-4">
+                            <div class=" col-span-1 mb-2"> 
+                                <label for="customerNo"  class="flex-1 text-sm font-medium text-gray-900 dark:text-white">Marital Status</label>
+                                <select  required type="text" name="maritalStatus" id="maritalStatus" class="flex-1 font-medium text-gray-700 text-sm bg-gray-50 border border-gray-300 rounded-lg ring-0 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="Jon Gary" >
+                                    <option value='single'>Single</option>
+                                    <option value='married'>Married</option>
+                                    <option value='divorced'>Divorced</option>
+                                    <option value='widowed'>Widowed</option>
+                                </select> 
+                            </div>
+                            <div class="mt-2  flex self-center">
+                                <input  required type="checkbox" name="shared" id="shared" class="w-4 mt-2 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-600 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="" required="">
+                                <label for="customerNo"  class="ml-2 mt-1 text-sm font-medium text-gray-900 dark:text-white">In community of property</label>
+                                
+                            </div>
+                          
+                        </div>
+                      
+                       
+                        <div class=" grid gap-2 grid-cols-4">
+                            <div class="col-span-1 mb-2"> 
+                                <div class="flex mt-4 items-center justify-center w-full">
+                                    <label for="dropzone-file" class="flex flex-col items-center justify-center w-full h-32 border-2 border-gray-300 border-dashed rounded-lg cursor-pointer bg-gray-50 dark:hover:bg-bray-800 dark:bg-gray-700 hover:bg-gray-100 dark:border-gray-600 dark:hover:border-gray-500 dark:hover:bg-gray-600">
+                                    <div class="lab flex flex-col items-center justify-center pt-5 pb-6">
+                                        <svg class="w-8 h-8 mb-4 text-gray-500 dark:text-gray-400" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 20 16">
+                                            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 13h3a3 3 0 0 0 0-6h-.025A5.56 5.56 0 0 0 16 6.5 5.5 5.5 0 0 0 5.207 5.021C5.137 5.017 5.071 5 5 5a4 4 0 0 0 0 8h2.167M10 15V6m0 0L8 8m2-2 2 2"/>
+                                        </svg>
+                                        <p class="mb-2 text-sm text-gray-500 dark:text-gray-400"><span class="font-semibold text-center">Click to upload</span> </p>
+                                        <p class="text-xs text-gray-500 dark:text-gray-400">PDF (MAX. 800 KB)</p>
+                                    </div>
+                                    <input id="dropzone-file" name="consent" type="file" accept=".pdf" class="hidden" />
+                                    </label>
+                                </div>
+                                <div  class="mt-2 text-sm font-medium text-gray-900 dark:text-white">Spouse Consent Letters</div>
+                            </div>
+                          
+                        </div>
+                       
+                    </div>
+                    <!--Next of kin-->
+                    <div class=" px-4 py-2">
+                        <div class="border-b border-green-800 border-b-2 rounded-t-sm mb-2  grid grid-cols-4 ">
+                            <div class="text-green-700 text-sm font-medium">Next Of Kin</div>  
+                        </div>
+                        <div class=" grid gap-2 grid-cols-4">
+                            <div class=" col-span-1 mb-2"> 
+                                <label for="customerNo"  class="flex-1 text-sm font-medium text-gray-900 dark:text-white">Salutation</label>
+                                <select  required type="text" name="kinSalutation" id="kinSalutation" class="flex-1 font-medium text-gray-700 text-sm bg-gray-50 border border-gray-300 rounded-lg ring-0 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="Jon Gary" >
+                                    <option value='Mr'>Mr</option>
+                                    <option value='Mrs'>Mrs</option>
+                                    <option value='Ms'>Ms</option>
+                                    <option value='Hon'>Hon</option>
+                                    <option value='Dr'>Dr</option>
+                                    <option value='HE'>HE</option>
+                                    <option value='Prof'>Prof</option>
+                                </select>     
+                            </div>
+                            <div class=" col-span-1 mb-2"> 
+                                <label for="customerNo"  class="flex-1 text-sm font-medium text-gray-900 dark:text-white">Firstname</label>
+                                <input  required type="text" name="kinFirstname" id="kinFirstname" class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-600 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="" required="">
+                
+                            </div>
+                            <div class=" col-span-1 mb-2"> 
+                                <label for="customerNo"  class="flex-1 text-sm font-medium text-gray-900 dark:text-white">Lastname</label>
+                                <input  required type="text" name="kinLastname" id="kinLastname" class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-600 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="" required="">
+                
+                            </div>
+                            <div class=" col-span-1 mb-2"> 
+                                <label for="customerNo"  class="flex-1 text-sm font-medium text-gray-900 dark:text-white">Nationality</label>
+                                <select  required type="text" name="kinNationality" id="kinNationality" class="flex-1 font-medium text-gray-700 text-sm bg-gray-50 border border-gray-300 rounded-lg ring-0 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="Jon Gary" >
+                                    <option value='botswana'>Botswana</option>
+                                    <option value='Zimbabwe'>Zimbabwe</option>
+                                    <option value='South Africa'>South Africa</option>
+                                </select>     
+                            </div>
+                            
+                        </div>
+                        <div class=" grid gap-2 grid-cols-4">
+                            <div class=" col-span-1 mb-2"> 
+                                <label for="customerNo"  class="flex-1 text-sm font-medium text-gray-900 dark:text-white">National Identity No</label>
+                                <input  required type="text" name="kinIdNo" id="kinIdNo" class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-600 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="" required="">
+                
+                            </div>
+                            <div class=" col-span-1 mb-2"> 
+                                <label for="customerNo"  class="flex-1 text-sm font-medium text-gray-900 dark:text-white">Cell No</label>
+                                <input  required type="tel" name="KinCell" id="kinCell" class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-600 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="" required="">
+                
+                            </div>
+                            <div class=" col-span-2 mb-2"> 
+                                <label for="customerNo"  class="flex-1 text-sm font-medium text-gray-900 dark:text-white">Email</label>
+                                <input  required type="email" name="kinEmail" id="kinEmail" class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-600 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="" required="">
+                
+                            </div>
+                        </div>
+                    </div>
+
+                    <!--Employment Details-->
+                    <div class=" px-4 py-2">
+                        <div class="border-b border-green-800 border-b-2 rounded-t-sm mb-2  grid grid-cols-4 ">
+                            <div class="text-green-700 text-sm font-medium">Employment Info</div>  
+                        </div>
+                        <div class=" grid gap-2 grid-cols-4">
+                        
+                            <div class=" col-span-2 mb-2"> 
+                                <label for="customerNo"  class="flex-1 text-sm font-medium text-gray-900 dark:text-white">Employer</label>
+                                <input  required type="text" name="employer" id="employer" class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-600 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="" required="">
+                
+                            </div>
+                            <div class=" col-span-2 mb-2"> 
+                                <label for="customerNo"  class="flex-1 text-sm font-medium text-gray-900 dark:text-white">Position</label>
+                                <input  required type="text" name="position" id="position" class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-600 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="" required="">
+                
+                            </div>
+                        
+                            
+                        </div>
+                        <div class=" grid gap-2 grid-cols-4">
+                            <div class=" col-span-1 mb-2"> 
+                                <label for="customerNo"  class="flex-1 text-sm font-medium text-gray-900 dark:text-white">Employment Type</label>
+                                <select  required type="text" name="employmentType" id="employmentType" class="flex-1 font-medium text-gray-700 text-sm bg-gray-50 border border-gray-300 rounded-lg ring-0 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="Jon Gary" >
+                                    <option value='internship'>Internship</option>
+                                    <option value='part-time'>Part-time</option>
+                                    <option value='permanent'>Permanent</option>
+                                    <option value='contract'>Contract</option>
+                                </select>     
+                            </div>
+                            <div class=" col-span-1 mb-2"> 
+                                <label for="customerNo"  class="flex-1 text-sm font-medium text-gray-900 dark:text-white">Employment Date</label>
+                                <input  required type="date" name="employmentDate" id="employmentDate" class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-600 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="" required="">
+                
+                            </div>
+                            <div class=" col-span-1 mb-2"> 
+                                <label for="customerNo"  class="flex-1 text-sm font-medium text-gray-900 dark:text-white">Expiry Date</label>
+                                <input  required type="date" name="expiryDate" id="expiryDate" class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-600 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="" required="">
+                
+                            </div>
+                            <div class=" col-span-1 mb-2"> 
+                                <label for="customerNo"  class="flex-1 text-sm font-medium text-gray-900 dark:text-white">Remuneration</label>
+                                <input  required type="number" name="salary" id="salary" class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-600 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="" required="">
+                
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                
+            </div>
+
+            <div class="address hidden">
+                <div>
+                    <!--Contact Info-->
+                    <div class=" px-4 py-2">
+                        <div class="border-b border-green-800 border-b-2 rounded-t-sm mb-2  grid grid-cols-4 ">
+                            <div class="text-green-700 text-sm font-medium">Contact Information</div>  
+                        </div>
+                        <div class=" grid gap-2 grid-cols-4">
+                            
+                            <div class=" col-span-1 mb-2"> 
+                                <label for="customerNo"  class="flex-1 text-sm font-medium text-gray-900 dark:text-white">Cell No </label>
+                                <input  required type="text" name="cell" id="cell" class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-600 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="" required="">
+                
+                            </div>
+                            <div class=" col-span-1 mb-2"> 
+                                <label for="customerNo"  class="flex-1 text-sm font-medium text-gray-900 dark:text-white">Tel No </label>
+                                <input  required type="text" name="tel" id="tel" class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-600 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="" required="">
+                
+                            </div>
+                            <div class=" col-span-2 mb-2"> 
+                                <label for="customerNo"  class="flex-1 text-sm font-medium text-gray-900 dark:text-white">Email</label>
+                                <input  required type="email" name="email" id="email" class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-600 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="" required="">
+
+                            </div>
+                            
+                        </div>
+                        
+                    </div>
+
+                    <!--Address Details-->
+                    <div class=" px-4 py-2">
+                        <div class="border-b border-green-800 border-b-2 rounded-t-sm mb-2  grid grid-cols-4 ">
+                            <div class="text-green-700 text-sm font-medium">Address Information</div>  
+                        </div>
+                        <div class=" grid gap-2 grid-cols-4">
+                            <div class=" col-span-1 mb-2"> 
+                                <label for="customerNo"  class="flex-1 text-sm font-medium text-gray-900 dark:text-white">Type</label>
+                                <select  required type="text" name="addressType" id="addressType" class="flex-1 font-medium text-gray-700 text-sm bg-gray-50 border border-gray-300 rounded-lg ring-0 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="Jon Gary" >
+                                    <option value='Private Bag'>Private Bag</option>
+                                    <option value='P.O Box'>P.O Box</option>
+                                </select>     
+                            </div>
+                        
+                            <div class=" col-span-1 mb-2"> 
+                                <label for="customerNo"  class="flex-1 text-sm font-medium text-gray-900 dark:text-white">Postal Address</label>
+                                <input  required type="text" name="postalAddress" id="postalAddress" class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-600 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="" required="">
+                
+                            </div>
+                            <div class=" col-span-2 mb-2"> 
+                                <label for="customerNo"  class="flex-1 text-sm font-medium text-gray-900 dark:text-white">Location</label>
+                                <input  required type="text" name="location" id="location" class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-600 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="" required="">
+                
+                            </div>
+                        
+                            
+                        </div>
+                        <div class=" grid gap-2 grid-cols-4">
+                           
+                            <div class=" col-span-1 mb-2"> 
+                                <label for="customerNo"  class="flex-1 text-sm font-medium text-gray-900 dark:text-white">Plot No</label>
+                                <input  required type="text" name="plot" id="plot" class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-600 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="" required="">
+                
+                            </div>
+                            <div class=" col-span-1 mb-2"> 
+                                <label for="customerNo"  class="flex-1 text-sm font-medium text-gray-900 dark:text-white">Town/Village</label>
+                                <input  required type="text" name="town" id="town" class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-600 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="" required="">
+                
+                            </div>
+                          
+                        </div>
+                    </div>
+                </div>
+
+                
+            </div>
+           
+            <div class="persons hidden ">
+                <div class="border-b border-green-800 border-b-2 rounded-t-sm mb-2  grid grid-cols-4 ">
+                    <div class="text-green-700 text-sm font-medium">Nominated Deposit Account</div>  
+                </div>
+                <div class=" col-span-2 mb-2"> 
+                    <label for="customerNo"  class="flex-1 text-sm font-medium text-gray-900 dark:text-white">Account Name</label>
+                    <input  required type="text" name="accountName" id="accountName" class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-600 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="" required="">
+    
+                </div>
+                <div class=" grid gap-2 grid-cols-4">
+                    <div class=" col-span-2 mb-2"> 
+                        <label for="customerNo"  class="flex-1 text-sm font-medium text-gray-900 dark:text-white">Bank</label>
+                        <select  required type="text" name="bank" id="bank" class="flex-1 font-medium text-gray-700 text-sm bg-gray-50 border border-gray-300 rounded-lg ring-0 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="Jon Gary" >
+                            <option value='163849'>ABSA-Palapye</option>
+                            <option value='567299'>First National Bank-Railpark</option>
+                        </select>     
+                    </div>
+                
+                    <div class=" col-span-1 mb-2"> 
+                        <label for="customerNo"  class="flex-1 text-sm font-medium text-gray-900 dark:text-white">Branch Code</label>
+                        <input  required type="text" name="code" id="code" class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-600 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="" required="">
+        
+                    </div>
+                    <div class=" col-span-1 mb-2"> 
+                        <label for="customerNo"  class="flex-1 text-sm font-medium text-gray-900 dark:text-white">Account No</label>
+                        <input  required type="text" name="accountNo" id="accountNo" class="flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-600 focus:border-green-600 block w-full p-1 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-green-500 dark:focus:border-green-500" placeholder="" required="">
+        
+                    </div>
+                    
+                
+                    
+                </div>
+            </div>
+            <div class="documents hidden ">
+                <div class=" grid gap-4 grid-cols-4">
+                    <div class="col-span-1 mb-2"> 
+                        <div class="flex mt-4 items-center justify-center w-full">
+                            <label for="dropzone-file" class="flex flex-col items-center justify-center w-full h-32 border-2 border-gray-300 border-dashed rounded-lg cursor-pointer bg-gray-50 dark:hover:bg-bray-800 dark:bg-gray-700 hover:bg-gray-100 dark:border-gray-600 dark:hover:border-gray-500 dark:hover:bg-gray-600">
+                            <div class="flex flex-col items-center justify-center pt-5 pb-6">
+                                <svg class="w-8 h-8 mb-4 text-gray-500 dark:text-gray-400" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 20 16">
+                                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 13h3a3 3 0 0 0 0-6h-.025A5.56 5.56 0 0 0 16 6.5 5.5 5.5 0 0 0 5.207 5.021C5.137 5.017 5.071 5 5 5a4 4 0 0 0 0 8h2.167M10 15V6m0 0L8 8m2-2 2 2"/>
+                                </svg>
+                                <p class="mb-2 text-sm text-gray-500 dark:text-gray-400"><span class="font-semibold">Click to upload</span> or drag and drop</p>
+                                <p class="text-xs text-gray-500 dark:text-gray-400">PDF (MAX. 800 KB)</p>
+                            </div>
+                            <input id="dropzone-file"  type="file" name="identity" id="identity" accept=".pdf" class="hidden" />
+                            </label>
+                        </div>
+                        <div  class="mt-2 text-sm font-medium text-gray-900 dark:text-white">National Identity/Passport</div>
+                    </div>
+                    <div class="col-span-1 mb-2"> 
+                        <div class="flex mt-4 items-center justify-center w-full">
+                            <label for="dropzone-file" class="flex flex-col items-center justify-center w-full h-32 border-2 border-gray-300 border-dashed rounded-lg cursor-pointer bg-gray-50 dark:hover:bg-bray-800 dark:bg-gray-700 hover:bg-gray-100 dark:border-gray-600 dark:hover:border-gray-500 dark:hover:bg-gray-600">
+                            <div class="flex flex-col items-center justify-center pt-5 pb-6">
+                                <svg class="w-8 h-8 mb-4 text-gray-500 dark:text-gray-400" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 20 16">
+                                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 13h3a3 3 0 0 0 0-6h-.025A5.56 5.56 0 0 0 16 6.5 5.5 5.5 0 0 0 5.207 5.021C5.137 5.017 5.071 5 5 5a4 4 0 0 0 0 8h2.167M10 15V6m0 0L8 8m2-2 2 2"/>
+                                </svg>
+                                <p class="mb-2 text-sm text-gray-500 dark:text-gray-400"><span class="font-semibold">Click to upload</span> or drag and drop</p>
+                                <p class="text-xs text-gray-500 dark:text-gray-400">PDF (MAX. 800 KB)</p>
+                            </div>
+                            <input id="dropzone-file"  type="file" accept=".pdf"  name="confirmEmployment" id="confirmEmployment" class="hidden" />
+                            </label>
+                        </div>
+                        <div  class="mt-2 text-sm font-medium text-gray-900 dark:text-white">Confirmation Of Employment</div>
+                    </div>
+                    <div class="col-span-1 mb-2"> 
+                        <div class="flex mt-4 items-center justify-center w-full">
+                            <label for="dropzone-file" class="flex flex-col items-center justify-center w-full h-32 border-2 border-gray-300 border-dashed rounded-lg cursor-pointer bg-gray-50 dark:hover:bg-bray-800 dark:bg-gray-700 hover:bg-gray-100 dark:border-gray-600 dark:hover:border-gray-500 dark:hover:bg-gray-600">
+                            <div class="flex flex-col items-center justify-center pt-5 pb-6">
+                                <svg class="w-8 h-8 mb-4 text-gray-500 dark:text-gray-400" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 20 16">
+                                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 13h3a3 3 0 0 0 0-6h-.025A5.56 5.56 0 0 0 16 6.5 5.5 5.5 0 0 0 5.207 5.021C5.137 5.017 5.071 5 5 5a4 4 0 0 0 0 8h2.167M10 15V6m0 0L8 8m2-2 2 2"/>
+                                </svg>
+                                <p class="mb-2 text-sm text-gray-500 dark:text-gray-400"><span class="font-semibold">Click to upload</span> or drag and drop</p>
+                                <p class="text-xs text-gray-500 dark:text-gray-400">PDF (MAX. 800 KB)</p>
+                            </div>
+                            <input id="dropzone-file"  type="file" accept=".pdf"  name="proofOfIncome" id="proofOfIncome" class="hidden" />
+                            </label>
+                        </div>
+                        <div  class="mt-2 text-sm font-medium text-gray-900 dark:text-white">Proof of Income</div>
+                    </div>
+                    
+                </div>
+            </div>
+           
+        </div>
+    </div>
+    <div class="">
+        <div class="flex justify-end mt-2">
+        <input type="submit" value="Save Borrower"   type="button" class="text-white bg-green-600 hover:bg-green-800 focus:ring-4 focus:outline-none focus:ring-green-300 dark:focus:ring-green-800 font-medium rounded-lg text-sm inline-flex items-center px-5 py-2 text-center mr-2">
+            
+        <button type="button" class="text-gray-500 bg-white hover:bg-gray-100 focus:ring-4 focus:outline-none focus:ring-gray-200 rounded-lg border border-gray-200 text-sm font-medium px-5 py-2 hover:text-gray-900 focus:z-10 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-500 dark:hover:text-white dark:hover:bg-gray-600 dark:focus:ring-gray-600">Cancel</button>
+    </div>
+    </div>
+    
+  
+</form>

@@ -11,7 +11,6 @@ async function seedAll() {
             useNewUrlParser: true,
             useUnifiedTopology: true
         });
-
         console.log('🔗 Connected to MongoDB...');
         // Run seeders sequentially
         await seedLoanees();

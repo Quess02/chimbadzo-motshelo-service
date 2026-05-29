@@ -135,7 +135,7 @@ const REPAYMENTS = [
     { repaymentId: 'R011', loanId: L['12'], loaneeId: LN.TENEI,     borrowerName: 'Tenei Kanda',       paymentDate: new Date('2026-05-14'), amount: 45,     balanceBefore: 195,    balanceAfter: 150    },
     { repaymentId: 'R012', loanId: L['08'], loaneeId: LN.CHRISTINE, borrowerName: 'Christine Maphosa', paymentDate: new Date('2026-05-15'), amount: 120,    balanceBefore: 640,    balanceAfter: 520    },
     { repaymentId: 'R013', loanId: L['09'], loaneeId: LN.TAWANDA,   borrowerName: 'Tawanda Kanda',     paymentDate: new Date('2026-05-16'), amount: 120,    balanceBefore: 471,    balanceAfter: 351    },
-    { repaymentId: 'R014', loanId: L['14'], loaneeId: LN.TAWANDA,   borrowerName: 'Tawanda Kanda',     paymentDate: new Date('2026-05-17'), amount: 300,    balanceBefore: 1300,   balanceAfter: 1000   },
+    { repaymentId: 'R014', loanId: L['14'], loaneeId: LN.TAWANDA,   borrowerName: 'Tawanda Kanda',    paymentDate: new Date('2026-05-17'), amount: 300,    balanceBefore: 1300,   balanceAfter: 1000   },
 ]
 
 // ── Seed ────────────────────────────────────────────────────────────────────

@@ -12,6 +12,10 @@ const lmsRepaymentSchema = new mongoose.Schema(
         balanceAfter: { type: Number },
         notes:      { type: String },
         receiptKey: { type: String },   // R2 object key for the payment receipt PDF
+
+        // ── Reversal ──────────────────────────────────────────────────────────
+        reversed:   { type: Boolean, default: false },
+        reversalId: { type: String, default: null },   // points to LmsReversal doc
     },
     { timestamps: true }
 )

@@ -18,7 +18,7 @@ const consultantSchema = new mongoose.Schema(
         defaultCommissionModel: {
             type: String,
             enum: ['immediate', 'after_repayment', 'partial'],
-            default: null,   // null → fall back to LmsConfig
+            default: 'after_repayment',
         },
 
         // ── Investor link (optional: when the consultant is also an investor) ──

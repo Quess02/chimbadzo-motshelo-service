@@ -17,7 +17,7 @@ const lmsLoanSchema = new mongoose.Schema(
         consultantId:      { type: String, default: null },
         consultantName:    { type: String, default: null },
         commissionEnabled: { type: Boolean, default: false },
-        commissionModel:   { type: String, enum: ['immediate', 'after_repayment', 'partial', null], default: null },
+        commissionModel:   { type: String, enum: ['immediate', 'after_repayment', 'partial'], default: 'after_repayment' },
 
         issueDate: { type: Date, required: true, default: Date.now },
         dueDate: { type: Date }, // issueDate + cycleDays

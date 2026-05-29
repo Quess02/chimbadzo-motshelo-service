@@ -13,6 +13,8 @@ const {
     generateLoaneeStatement,
     generateLoanStatement,
     getRepaymentReceipt,
+    reverseRepayment,
+    getReversals,
 } = require('../controller/lmsController')
 const { importLmsData } = require('../controller/lmsImportController')
 const {
@@ -60,9 +62,13 @@ router.get('/incoming-funds/:id', getIncomingFund)
 router.put('/incoming-funds/:id', updateIncomingFund)
 router.delete('/incoming-funds/:id', deleteIncomingFund)
 
-// Repayments list + receipt
+// Repayments list + receipt + reversal
 router.get('/repayments', getRepayments)
 router.get('/repayments/:id/receipt', getRepaymentReceipt)
+router.post('/repayments/:id/reverse', reverseRepayment)
+
+// Reversals log
+router.get('/reversals', getReversals)
 
 // Bulk import from Excel
 router.post('/import', importLmsData)

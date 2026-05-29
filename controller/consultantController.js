@@ -1,6 +1,7 @@
 'use strict'
 const Consultant = require('../model/Consultant')
 const Commission = require('../model/Commission')
+const LmsLoan    = require('../model/LmsLoan')
 
 const ok   = (res, data, status = 200) => res.status(status).json({ status: true, data })
 const fail = (res, message, status = 400) => res.status(status).json({ status: false, message })
@@ -19,7 +20,10 @@ async function createConsultant(req, res) {
         const { fullName, idNumber, cellNumber, email, dateJoined, defaultCommissionModel, linkedInvestorId } = req.body
         if (!fullName) return fail(res, 'fullName is required')
         const c = await Consultant.create({
-            fullName, idNumber, cellNumber, email, dateJoined, defaultCommissionModel, linkedInvestorId,
+            fullName, idNumber, cellNumber, email, dateJoined,
+            // Never null — fall back to schema default (after_repayment)
+            defaultCommissionModel: defaultCommissionModel || undefined,
+            linkedInvestorId,
         })
         ok(res, c, 201)
     } catch (e) {
@@ -41,7 +45,16 @@ async function updateConsultant(req, res) {
     try {
         const allowed = ['fullName', 'idNumber', 'cellNumber', 'email', 'dateJoined', 'status', 'defaultCommissionModel', 'linkedInvestorId']
         const update = {}
-        allowed.forEach((k) => { if (req.body[k] !== undefined) update[k] = req.body[k] })
+        allowed.forEach((k) => {
+            if (req.body[k] !== undefined) {
+                // Never allow null for defaultCommissionModel
+                if (k === 'defaultCommissionModel') {
+                    update[k] = req.body[k] || 'after_repayment'
+                } else {
+                    update[k] = req.body[k]
+                }
+            }
+        })
 
         const c = await Consultant.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true })
             ?? await Consultant.findOneAndUpdate({ consultantId: req.params.id }, update, { new: true, runValidators: true })
@@ -135,21 +148,44 @@ async function getConsultantSummary(req, res) {
             ?? await Consultant.findOne({ consultantId: req.params.id })
         if (!c) return fail(res, 'Consultant not found', 404)
 
-        const commissions = await Commission.find({ consultantId: c.consultantId })
-        const total      = commissions.reduce((s, x) => s + x.totalCommission, 0)
-        const paid       = commissions.reduce((s, x) => s + x.paidAmount, 0)
-        const pending    = commissions.filter((x) => x.status === 'pending').length
-        const forfeited  = commissions.filter((x) => x.status === 'forfeited').reduce((s, x) => s + (x.totalCommission - x.paidAmount), 0)
+        // Fetch commissions + loans in parallel
+        const [commissions, loans] = await Promise.all([
+            Commission.find({ consultantId: c.consultantId }).sort({ createdAt: -1 }),
+            LmsLoan.find({ consultantId: c.consultantId }).sort({ createdAt: -1 }),
+        ])
+
+        const total     = commissions.reduce((s, x) => s + x.totalCommission, 0)
+        const paid      = commissions.reduce((s, x) => s + x.paidAmount, 0)
+        const pending   = commissions.filter((x) => x.status === 'pending').length
+        const forfeited = commissions
+            .filter((x) => x.status === 'forfeited')
+            .reduce((s, x) => s + (x.totalCommission - x.paidAmount), 0)
+
+        // Loan-level stats
+        const totalPrincipal   = loans.reduce((s, l) => s + l.principal, 0)
+        const activeLoanCount  = loans.filter((l) => l.status !== 'Paid Off').length
+        const paidOffCount     = loans.filter((l) => l.status === 'Paid Off').length
+        const overdueLoanCount = loans.filter((l) => l.status === 'Overdue').length
 
         ok(res, {
             consultant: c,
+            // Commission summary
             totalCommissionEarned: parseFloat(total.toFixed(2)),
-            totalPaid:    parseFloat(paid.toFixed(2)),
-            totalPending: parseFloat((total - paid).toFixed(2)),
-            totalForfeited: parseFloat(forfeited.toFixed(2)),
-            activeLoans: commissions.filter((x) => x.status !== 'paid' && x.status !== 'forfeited').length,
-            pendingCount: pending,
+            totalPaid:             parseFloat(paid.toFixed(2)),
+            totalPending:          parseFloat((total - paid).toFixed(2)),
+            totalForfeited:        parseFloat(forfeited.toFixed(2)),
+            pendingCount:          pending,
+            activeLoans:           commissions.filter((x) => x.status !== 'paid' && x.status !== 'forfeited').length,
             commissions,
+            // Loan portfolio
+            loanPortfolio: {
+                totalLoans:       loans.length,
+                totalPrincipal:   parseFloat(totalPrincipal.toFixed(2)),
+                activeLoanCount,
+                paidOffCount,
+                overdueLoanCount,
+                loans,
+            },
         })
     } catch (e) { fail(res, e.message, 500) }
 }

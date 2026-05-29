@@ -3,6 +3,7 @@ const LmsLoanee   = require('../model/LmsLoanee')
 const LmsLoan     = require('../model/LmsLoan')
 const IncomingFund = require('../model/IncomingFund')
 const LmsRepayment = require('../model/LmsRepayment')
+const LmsReversal  = require('../model/LmsReversal')
 const Commission  = require('../model/Commission')
 const Consultant  = require('../model/Consultant')
 const LmsConfig   = require('../model/LmsConfig')
@@ -258,7 +259,7 @@ async function createLoan(req, res) {
             consultantId:      consultantId || null,
             consultantName:    consultantName || null,
             commissionEnabled: !!(commissionEnabled && consultantId),
-            commissionModel:   commissionModel || null,
+            commissionModel:   commissionModel || 'after_repayment',
             interestRate:      config.interestRate,
             cycleDays:         config.cycleDays,
             notes,
@@ -295,12 +296,132 @@ async function getLoan(req, res) {
 
 async function updateLoan(req, res) {
     try {
-        const allowed = ['borrowerName', 'investorId', 'investorName', 'notes', 'status']
+        const allowed = [
+            'borrowerName', 'notes', 'status',
+            // Investor
+            'investorId', 'investorName',
+            // Consultant + commission
+            'consultantId', 'consultantName', 'commissionEnabled', 'commissionModel',
+        ]
         const update = {}
-        allowed.forEach((k) => { if (req.body[k] !== undefined) update[k] = req.body[k] })
+        allowed.forEach((k) => {
+            if (req.body[k] !== undefined) {
+                // Never allow null to slip in for commissionModel
+                if (k === 'commissionModel') {
+                    update[k] = req.body[k] || 'after_repayment'
+                } else {
+                    update[k] = req.body[k]
+                }
+            }
+        })
+
+        const prevLoan = await LmsLoan.findById(req.params.id)
+        if (!prevLoan) return fail(res, 'Loan not found', 404)
+
         const loan = await LmsLoan.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true })
-        if (!loan) return fail(res, 'Loan not found', 404)
+
+        // ── Side-effects when consultant changes ────────────────────────────
+        const consultantChanged = update.consultantId !== undefined && update.consultantId !== prevLoan.consultantId
+        if (consultantChanged) {
+            const commission = await Commission.findOne({ loanId: loan.loanId })
+            if (commission) {
+                commission.consultantId   = update.consultantId   || commission.consultantId
+                commission.consultantName = update.consultantName || commission.consultantName
+                await commission.save()
+            }
+        }
+
         ok(res, enrichLoan(loan.toObject()))
+    } catch (e) { fail(res, e.message, 500) }
+}
+
+// ─── Transaction reversal ──────────────────────────────────────────────────
+
+async function reverseRepayment(req, res) {
+    try {
+        const { id } = req.params
+        const { reason, reversedBy } = req.body
+        if (!reason) return fail(res, 'reason is required')
+
+        // Find the repayment
+        const repayment = await LmsRepayment.findOne({ repaymentId: id })
+                       ?? await LmsRepayment.findById(id)
+        if (!repayment)          return fail(res, 'Repayment not found', 404)
+        if (repayment.reversed)  return fail(res, 'This repayment has already been reversed')
+
+        // Find the loan
+        const loan = await LmsLoan.findOne({ loanId: repayment.loanId })
+        if (!loan) return fail(res, 'Associated loan not found', 404)
+
+        const loanBalanceBefore = parseFloat(loan.balanceDue.toFixed(2))
+
+        // Reverse the repayment: subtract from totalRepaid, add back to balanceDue
+        loan.totalRepaid = parseFloat(Math.max(0, loan.totalRepaid - repayment.amount).toFixed(2))
+        loan.balanceDue  = parseFloat((loan.balanceDue + repayment.amount).toFixed(2))
+
+        // If loan was Paid Off, reopen it
+        if (loan.status === 'Paid Off') {
+            loan.status = computeLoanStatus(loan)
+        }
+        await loan.save()
+
+        const loanBalanceAfter = parseFloat(loan.balanceDue.toFixed(2))
+
+        // Mark repayment as reversed
+        repayment.reversed   = true
+        repayment.reversalId = null   // filled after reversal doc is created
+        await repayment.save()
+
+        // Create reversal record
+        const reversal = await LmsReversal.create({
+            type:              'repayment',
+            originalId:        repayment.repaymentId,
+            loanId:            loan.loanId,
+            loaneeId:          loan.loaneeId,
+            borrowerName:      loan.borrowerName,
+            amount:            repayment.amount,
+            loanBalanceBefore,
+            loanBalanceAfter,
+            reason:            reason.trim(),
+            reversedBy:        reversedBy || 'admin',
+            originalRecord:    repayment.toObject(),
+        })
+
+        // Link reversal back to repayment
+        repayment.reversalId = reversal.reversalId
+        await repayment.save()
+
+        // ── Commission: undo any payouts triggered by this repayment ─────────
+        setImmediate(async () => {
+            try {
+                const commission = await Commission.findOne({ loanId: loan.loanId })
+                if (!commission) return
+                const triggered = commission.payouts.filter((p) => p.repaymentId === repayment.repaymentId)
+                if (triggered.length === 0) return
+
+                const undoAmount = triggered.reduce((s, p) => s + p.amount, 0)
+                commission.payouts   = commission.payouts.filter((p) => p.repaymentId !== repayment.repaymentId)
+                commission.paidAmount = parseFloat(Math.max(0, commission.paidAmount - undoAmount).toFixed(2))
+
+                if (commission.status === 'paid' && commission.paidAmount < commission.totalCommission) {
+                    commission.status = commission.paidAmount > 0 ? 'partial' : 'pending'
+                }
+                await commission.save()
+            } catch (err) {
+                console.error('[reversal] Commission undo failed:', err.message)
+            }
+        })
+
+        ok(res, { reversal, loan: enrichLoan(loan.toObject()), repayment })
+    } catch (e) { fail(res, e.message, 500) }
+}
+
+async function getReversals(req, res) {
+    try {
+        const { loanId } = req.query
+        const filter = loanId ? { loanId } : {}
+        const reversals = await LmsReversal.find(filter).sort({ createdAt: -1 })
+        ok(res, reversals)
     } catch (e) { fail(res, e.message, 500) }
 }
 
@@ -841,4 +962,6 @@ module.exports = {
     generateLoaneeStatement,
     generateLoanStatement,
     getRepaymentReceipt,
+    reverseRepayment,
+    getReversals,
 }

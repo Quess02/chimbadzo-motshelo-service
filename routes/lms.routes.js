@@ -14,6 +14,12 @@ const {
     generateLoanStatement,
     getRepaymentReceipt,
 } = require('../controller/lmsController')
+const { importLmsData } = require('../controller/lmsImportController')
+const {
+    getConsultants, createConsultant, getConsultant, updateConsultant, deleteConsultant,
+    getCommissions, getCommission, forfeitCommission, manualPayout, getConsultantSummary,
+} = require('../controller/consultantController')
+const { getConfig, updateConfig } = require('../controller/lmsConfigController')
 
 //router.use(auth)
 
@@ -57,5 +63,26 @@ router.delete('/incoming-funds/:id', deleteIncomingFund)
 // Repayments list + receipt
 router.get('/repayments', getRepayments)
 router.get('/repayments/:id/receipt', getRepaymentReceipt)
+
+// Bulk import from Excel
+router.post('/import', importLmsData)
+
+// ── Consultants ────────────────────────────────────────────────────────────
+router.get('/consultants', getConsultants)
+router.post('/consultants', createConsultant)
+router.get('/consultants/:id', getConsultant)
+router.put('/consultants/:id', updateConsultant)
+router.delete('/consultants/:id', deleteConsultant)
+router.get('/consultants/:id/summary', getConsultantSummary)
+
+// ── Commissions ────────────────────────────────────────────────────────────
+router.get('/commissions', getCommissions)
+router.get('/commissions/:id', getCommission)
+router.post('/commissions/:id/forfeit', forfeitCommission)
+router.post('/commissions/:id/payout', manualPayout)
+
+// ── Config ─────────────────────────────────────────────────────────────────
+router.get('/config', getConfig)
+router.put('/config', updateConfig)
 
 module.exports = router

@@ -1,9 +1,86 @@
-const Investor = require('../model/Investor')
-const LmsLoanee = require('../model/LmsLoanee')
-const LmsLoan = require('../model/LmsLoan')
+const Investor    = require('../model/Investor')
+const LmsLoanee   = require('../model/LmsLoanee')
+const LmsLoan     = require('../model/LmsLoan')
 const IncomingFund = require('../model/IncomingFund')
 const LmsRepayment = require('../model/LmsRepayment')
+const Commission  = require('../model/Commission')
+const Consultant  = require('../model/Consultant')
+const LmsConfig   = require('../model/LmsConfig')
 const { computeDaysOut, computeTargetCycles, computeLoanStatus, replayBalance } = require('../utils/loanMath')
+
+// ─── Commission helper ─────────────────────────────────────────────────────
+
+async function processImmediateCommission(loan, config) {
+    if (!loan.consultantId || !loan.commissionEnabled) return
+    try {
+        const rate  = config.commissionRate
+        const model = loan.commissionModel || config.defaultCommissionModel
+        const total = parseFloat((loan.principal * rate).toFixed(2))
+
+        await Commission.create({
+            consultantId:   loan.consultantId,
+            consultantName: loan.consultantName,
+            loanId:         loan.loanId,
+            loaneeId:       loan.loaneeId,
+            borrowerName:   loan.borrowerName,
+            principal:      loan.principal,
+            commissionRate: rate,
+            totalCommission: total,
+            model,
+            status:      model === 'immediate' ? 'paid'   : 'pending',
+            paidAmount:  model === 'immediate' ? total    : 0,
+            payouts: model === 'immediate'
+                ? [{ date: new Date(), amount: total, trigger: 'immediate' }]
+                : [],
+        })
+    } catch (err) {
+        console.error('[commission] Failed to create commission for loan', loan.loanId, err.message)
+    }
+}
+
+async function processRepaymentCommission(loan, repayment, paid, newBalance) {
+    if (!loan.consultantId || !loan.commissionEnabled) return
+    try {
+        const commission = await Commission.findOne({ loanId: loan.loanId })
+        if (!commission) return
+        if (commission.status === 'paid' || commission.status === 'forfeited') return
+
+        const { model } = commission
+        let payout = 0
+        let trigger = 'repayment'
+
+        if (model === 'partial') {
+            // Commission proportion = (repayment / initialExpectedTotal) * totalCommission
+            const initialExpectedTotal = parseFloat(
+                (commission.principal + commission.principal * (loan.interestRate || 0.3)).toFixed(2)
+            )
+            const proportion = paid / initialExpectedTotal
+            payout = Math.min(
+                parseFloat((proportion * commission.totalCommission).toFixed(2)),
+                parseFloat((commission.totalCommission - commission.paidAmount).toFixed(2))
+            )
+        } else if (model === 'after_repayment' && newBalance === 0) {
+            // Loan fully settled — pay remaining commission
+            payout  = parseFloat((commission.totalCommission - commission.paidAmount).toFixed(2))
+            trigger = 'full_repayment'
+        }
+
+        if (payout <= 0) return
+
+        commission.paidAmount = parseFloat((commission.paidAmount + payout).toFixed(2))
+        commission.payouts.push({
+            date:         new Date(),
+            amount:       payout,
+            trigger,
+            repaymentId:  repayment.repaymentId,
+        })
+        commission.status =
+            commission.paidAmount >= commission.totalCommission ? 'paid' : 'partial'
+        await commission.save()
+    } catch (err) {
+        console.error('[commission] Failed to process repayment commission for loan', loan.loanId, err.message)
+    }
+}
 
 // ─── Helpers ───────────────────────────────────────────────────────────────
 const ok = (res, data, statusCode = 200) =>
@@ -145,7 +222,12 @@ async function getLoans(req, res) {
 
 async function createLoan(req, res) {
     try {
-        const { loaneeId, borrowerName, principal, issueDate, investorId, investorName, notes } = req.body
+        const {
+            loaneeId, borrowerName, principal, issueDate,
+            investorId, investorName,
+            consultantId, consultantName, commissionEnabled, commissionModel,
+            notes,
+        } = req.body
         if (!loaneeId || !borrowerName || !principal) {
             return fail(res, 'loaneeId, borrowerName and principal are required')
         }
@@ -166,15 +248,29 @@ async function createLoan(req, res) {
             return fail(res, `Insufficient funds. Available to issue: BWP ${available.toFixed(2)}`)
         }
 
+        // Fetch config — bake rates into the loan record so historical loans are unaffected by later config changes
+        const config = await LmsConfig.getConfig()
+
         const loan = await LmsLoan.create({
-            loaneeId, borrowerName, principal: Number(principal),
+            loaneeId, borrowerName, principal: amount,
             issueDate: issueDate ? new Date(issueDate) : new Date(),
-            investorId, investorName, notes,
+            investorId, investorName,
+            consultantId:      consultantId || null,
+            consultantName:    consultantName || null,
+            commissionEnabled: !!(commissionEnabled && consultantId),
+            commissionModel:   commissionModel || null,
+            interestRate:      config.interestRate,
+            cycleDays:         config.cycleDays,
+            notes,
         })
         ok(res, loan, 201)
 
-        // Send loan statement to loanee email in the background (non-blocking)
+        // Background: commission + email (non-blocking)
         setImmediate(async () => {
+            // Commission
+            await processImmediateCommission(loan.toObject(), config)
+
+            // Statement email
             try {
                 const { sendLoanStatementEmail } = require('../services/loanStatementEmailService')
                 await sendLoanStatementEmail(
@@ -218,8 +314,9 @@ async function getLoanSchedule(req, res) {
             .sort({ paymentDate: 1 })
 
         const issueDate = new Date(loan.issueDate)
+        const cycleDays = loan.cycleDays || 30
         const daysOut = computeDaysOut(loan.issueDate)
-        const elapsedCycles = computeTargetCycles(daysOut)
+        const elapsedCycles = computeTargetCycles(daysOut, cycleDays)
         const displayCycles = Math.max(elapsedCycles + 2, 6)
 
         const schedule = []
@@ -230,9 +327,9 @@ async function getLoanSchedule(req, res) {
             if (runningBalance <= 0) break
 
             const cycleStart = new Date(issueDate)
-            cycleStart.setDate(cycleStart.getDate() + (c - 1) * 30)
+            cycleStart.setDate(cycleStart.getDate() + (c - 1) * cycleDays)
             const cycleEnd = new Date(issueDate)
-            cycleEnd.setDate(cycleEnd.getDate() + c * 30)
+            cycleEnd.setDate(cycleEnd.getDate() + c * cycleDays)
 
             const openingBalance = runningBalance
             const interest = parseFloat((openingBalance * rate).toFixed(2))
@@ -271,7 +368,8 @@ async function matureLoan(req, res) {
         if (loan.status === 'Paid Off') return fail(res, 'Loan is already paid off')
 
         const daysOut = computeDaysOut(loan.issueDate)
-        const targetCycles = computeTargetCycles(daysOut)
+        const cycleDays = loan.cycleDays || 30
+        const targetCycles = computeTargetCycles(daysOut, cycleDays)
 
         if (loan.cycles >= targetCycles) {
             return fail(res, 'No new cycles to apply — next maturation not due yet')
@@ -324,6 +422,9 @@ async function recordRepayment(req, res) {
             balanceAfter: newBalance,
             notes,
         })
+
+        // ── Commission payout (non-blocking) ─────────────────────────────────
+        setImmediate(() => processRepaymentCommission(loan.toObject(), repayment.toObject(), paid, newBalance))
 
         // ── Generate receipt PDF + email in the background (non-blocking) ────
         setImmediate(async () => {

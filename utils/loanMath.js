@@ -2,8 +2,9 @@
 
 /**
  * Single source of truth for all LMS loan calculations.
- * Both the controller (manual mature) and scheduler (auto mature) import from here
- * so they are always in sync.
+ * Both the controller (manual mature) and scheduler (auto mature) import from here.
+ *
+ * cycleDays defaults to 30 for backward-compat with pre-config loans in the DB.
  */
 
 function computeDaysOut(issueDate) {
@@ -11,38 +12,33 @@ function computeDaysOut(issueDate) {
 }
 
 /**
- * How many 30-day cycles have elapsed (including the current one).
- * Day 0-29  → cycle 1  (targetCycles = 1)
- * Day 30-59 → cycle 2  (targetCycles = 2)
+ * How many cycleDays-cycles have elapsed (including the current one).
+ * Day 0..(cycleDays-1) → cycle 1
+ * Day cycleDays..(2*cycleDays-1) → cycle 2
  */
-function computeTargetCycles(daysOut) {
-    return Math.max(1, Math.floor(daysOut / 30) + 1)
+function computeTargetCycles(daysOut, cycleDays = 30) {
+    return Math.max(1, Math.floor(daysOut / cycleDays) + 1)
 }
 
 /**
- * A loan becomes Overdue on day 30 (the due date has passed).
- * daysOut >= 30 and still has balance → Overdue
- * daysOut <  30 and still has balance → Active
+ * A loan becomes Overdue once the first cycle has passed (+ grace days).
  */
-function computeLoanStatus(loan) {
+function computeLoanStatus(loan, overdueGraceDays = 0) {
     if (loan.balanceDue <= 0) return 'Paid Off'
-    if (computeDaysOut(loan.issueDate) >= 30) return 'Overdue'
+    const cycleDays = loan.cycleDays || 30
+    if (computeDaysOut(loan.issueDate) >= cycleDays + overdueGraceDays) return 'Overdue'
     return 'Active'
 }
 
 /**
  * Replay every cycle 1..targetCycles from scratch, bucketing each repayment
- * into the 30-day window it falls in. This gives historically correct
- * opening/closing balances regardless of when maturation last ran.
- *
- * @param {object}   loan         - LmsLoan document (or plain object)
- * @param {object[]} repayments   - sorted ascending by paymentDate
- * @param {number}   targetCycles - how many cycles to replay through
- * @returns {{ balanceDue: number, interestAccrued: number }}
+ * into its cycle window. Gives historically correct balances regardless of
+ * when maturation last ran.
  */
 function replayBalance(loan, repayments, targetCycles) {
     const issueDate = new Date(loan.issueDate)
     const rate = loan.interestRate || 0.3
+    const cycleDays = loan.cycleDays || 30
     let running = parseFloat(loan.principal.toFixed(2))
     let totalInterest = 0
 
@@ -50,15 +46,18 @@ function replayBalance(loan, repayments, targetCycles) {
         if (running <= 0) break
 
         const cycleStart = new Date(issueDate)
-        cycleStart.setDate(cycleStart.getDate() + (c - 1) * 30)
+        cycleStart.setDate(cycleStart.getDate() + (c - 1) * cycleDays)
         const cycleEnd = new Date(issueDate)
-        cycleEnd.setDate(cycleEnd.getDate() + c * 30)
+        cycleEnd.setDate(cycleEnd.getDate() + c * cycleDays)
 
         const interest = parseFloat((running * rate).toFixed(2))
         totalInterest = parseFloat((totalInterest + interest).toFixed(2))
 
         const cycleRepaid = repayments
-            .filter(r => { const pd = new Date(r.paymentDate); return pd >= cycleStart && pd < cycleEnd })
+            .filter(r => {
+                const pd = new Date(r.paymentDate)
+                return pd >= cycleStart && pd < cycleEnd
+            })
             .reduce((sum, r) => sum + r.amount, 0)
 
         running = parseFloat(Math.max(0, running + interest - cycleRepaid).toFixed(2))

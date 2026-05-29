@@ -3,12 +3,12 @@ const Joi = require('joi');
 
 const envSchema = Joi.object({
   PORT: Joi.number().default(4000),
-  MONGO_URI: Joi.string().default(process.env.DB_URL),
+  MONGO_URI: Joi.string().default(process.env.DB_URL || ''),
   REDIS_URL: Joi.string().default(`redis://${process.env.REDIS_HOST || '127.0.0.1'}:${process.env.REDIS_PORT || '6379'}`),
-  JWT_ACCESS_SECRET: Joi.string().min(12).default(process.env.JWT_ACCESS_SECRET),
-  JWT_REFRESH_SECRET: Joi.string().min(12).default(process.env.JWT_REFRESH_SECRET),
-  ACCESS_TOKEN_TTL: Joi.string().default(process.env.ACCESS_TOKEN_TTL),
-  REFRESH_TOKEN_TTL: Joi.string().default(process.env.REFRESH_TOKEN_TTL),
+  JWT_ACCESS_SECRET: Joi.string().min(12).default(process.env.JWT_ACCESS_SECRET || ''),
+  JWT_REFRESH_SECRET: Joi.string().min(12).default(process.env.JWT_REFRESH_SECRET || ''),
+  ACCESS_TOKEN_TTL: Joi.string().default(process.env.ACCESS_TOKEN_TTL || '15m'),
+  REFRESH_TOKEN_TTL: Joi.string().default(process.env.REFRESH_TOKEN_TTL || '7d'),
   COOKIE_DOMAIN: Joi.string().allow(''),
   COOKIE_SECURE: Joi.boolean().default(false),
   RATE_LIMIT_WINDOW_MS: Joi.number().default(60000),

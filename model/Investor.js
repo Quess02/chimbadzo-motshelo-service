@@ -10,6 +10,12 @@ const investorSchema = new mongoose.Schema(
         dateJoined: { type: Date, default: Date.now },
         status: { type: String, enum: ['Active', 'Inactive'], default: 'Active' },
         userId: { type: String }, // links to Auth Service user
+
+        // ── Consultant flag ───────────────────────────────────────────────────
+        // When true, this investor can also act as a consultant on loans.
+        // Commission is off by default even when they are set as contact person.
+        isConsultant:      { type: Boolean, default: false },
+        linkedConsultantId: { type: String, default: null }, // FK to Consultant collection
     },
     { timestamps: true }
 )

@@ -30,7 +30,7 @@ agenda.define('auto mature loans', async () => {
 
     for (const loan of loans) {
         const daysOut = computeDaysOut(loan.issueDate)
-        const targetCycles = computeTargetCycles(daysOut)
+        const targetCycles = computeTargetCycles(daysOut, loan.cycleDays || 30)
 
         // Always sync daysOut + status even if no new cycle is due
         const newStatus = computeLoanStatus(loan)

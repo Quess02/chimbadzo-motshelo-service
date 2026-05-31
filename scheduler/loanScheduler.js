@@ -2,8 +2,11 @@
 const Agenda = require('agenda')
 const LmsLoan = require('../model/LmsLoan')
 const LmsRepayment = require('../model/LmsRepayment')
+const Investor = require('../model/Investor')
+const Consultant = require('../model/Consultant')
 const { computeDaysOut, computeTargetCycles, computeLoanStatus, replayBalance } = require('../utils/loanMath')
 const { sendLoanStatementEmail } = require('../services/loanStatementEmailService')
+const { sendInvestorPortfolioEmail, sendConsultantPortfolioEmail } = require('../services/portfolioEmailService')
 require('dotenv').config()
 
 const agenda = new Agenda({
@@ -142,6 +145,46 @@ agenda.define('loan maturity notices', async () => {
     console.log(`[Scheduler] Maturity notices sent for ${loans.length} loan(s)`)
 })
 
+// ── Monthly portfolio statements ───────────────────────────────────────────────
+
+agenda.define('monthly investor statements', async () => {
+    const now   = new Date()
+    const label = now.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
+    const subject   = `Your Monthly Investment Portfolio Statement — ${label}`
+    const bodyNote  = `Please find your monthly investor portfolio statement for <strong>${label}</strong> attached. It includes a full summary of your capital position, active loans and repayments received.`
+
+    const investors = await Investor.find({ status: 'Active', email: { $exists: true, $ne: '' } }).lean()
+    let sent = 0
+    for (const inv of investors) {
+        try {
+            await sendInvestorPortfolioEmail(inv.investorId, { subject, bodyNote, periodLabel: `Monthly — ${label}` })
+            sent++
+        } catch (err) {
+            console.error(`[Scheduler] Monthly investor statement failed for ${inv.investorId}:`, err.message)
+        }
+    }
+    console.log(`[Scheduler] Monthly investor statements: ${sent}/${investors.length} sent`)
+})
+
+agenda.define('monthly consultant statements', async () => {
+    const now   = new Date()
+    const label = now.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
+    const subject  = `Your Monthly Consultant Portfolio Statement — ${label}`
+    const bodyNote = `Please find your monthly consultant portfolio statement for <strong>${label}</strong> attached. It includes your full commission earnings, loan referrals and payout history.`
+
+    const consultants = await Consultant.find({ status: 'Active', email: { $exists: true, $ne: '' } }).lean()
+    let sent = 0
+    for (const con of consultants) {
+        try {
+            await sendConsultantPortfolioEmail(con.consultantId, { subject, bodyNote, periodLabel: `Monthly — ${label}` })
+            sent++
+        } catch (err) {
+            console.error(`[Scheduler] Monthly consultant statement failed for ${con.consultantId}:`, err.message)
+        }
+    }
+    console.log(`[Scheduler] Monthly consultant statements: ${sent}/${consultants.length} sent`)
+})
+
 // ── Start ─────────────────────────────────────────────────────────────────────
 
 ;(async () => {
@@ -158,7 +201,11 @@ agenda.define('loan maturity notices', async () => {
     await agenda.every('0 8 * * *', 'loan 1-day reminders')
     await agenda.every('0 8 * * *', 'loan maturity notices')
 
-    console.log('[Scheduler] Loan scheduler started (maturation at 00:00, reminders at 08:00)')
+    // Monthly portfolio statements: 1st of each month at 08:00
+    await agenda.every('0 8 1 * *', 'monthly investor statements')
+    await agenda.every('0 8 1 * *', 'monthly consultant statements')
+
+    console.log('[Scheduler] Loan scheduler started (maturation at 00:00, reminders at 08:00, monthly statements on 1st)')
 })()
 
 const shutdown = async () => {

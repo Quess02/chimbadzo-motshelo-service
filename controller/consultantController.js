@@ -10,8 +10,21 @@ const fail = (res, message, status = 400) => res.status(status).json({ status: f
 
 async function getConsultants(req, res) {
     try {
-        const consultants = await Consultant.find().sort({ createdAt: -1 })
-        ok(res, consultants)
+        const { page = 1, limit = 20, search = '' } = req.query
+        const filter = search
+            ? { $or: [
+                { fullName:     { $regex: search, $options: 'i' } },
+                { consultantId: { $regex: search, $options: 'i' } },
+                { cellNumber:   { $regex: search, $options: 'i' } },
+                { email:        { $regex: search, $options: 'i' } },
+            ] }
+            : {}
+        const result = await Consultant.paginate(filter, {
+            page: Number(page),
+            limit: Number(limit),
+            sort: { createdAt: -1 },
+        })
+        ok(res, result)
     } catch (e) { fail(res, e.message, 500) }
 }
 
@@ -76,13 +89,25 @@ async function deleteConsultant(req, res) {
 
 async function getCommissions(req, res) {
     try {
-        const { consultantId, loanId, status } = req.query
+        const { page = 1, limit = 20, consultantId, loanId, status, search = '' } = req.query
         const filter = {}
         if (consultantId) filter.consultantId = consultantId
         if (loanId)       filter.loanId       = loanId
-        if (status)       filter.status       = status
-        const commissions = await Commission.find(filter).sort({ createdAt: -1 })
-        ok(res, commissions)
+        if (status && status !== 'all') filter.status = status
+        if (search) {
+            filter.$or = [
+                { consultantName: { $regex: search, $options: 'i' } },
+                { borrowerName:   { $regex: search, $options: 'i' } },
+                { loanId:         { $regex: search, $options: 'i' } },
+                { commissionId:   { $regex: search, $options: 'i' } },
+            ]
+        }
+        const result = await Commission.paginate(filter, {
+            page: Number(page),
+            limit: Number(limit),
+            sort: { createdAt: -1 },
+        })
+        ok(res, result)
     } catch (e) { fail(res, e.message, 500) }
 }
 

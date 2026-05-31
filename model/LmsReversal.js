@@ -1,5 +1,6 @@
 'use strict'
 const mongoose = require('mongoose')
+const mongoosePaginate = require('mongoose-paginate-v2')
 
 /**
  * Audit trail for reversed transactions.
@@ -11,16 +12,16 @@ const lmsReversalSchema = new mongoose.Schema(
         reversalId: { type: String, unique: true },
 
         // ── What was reversed ─────────────────────────────────────────────────
-        type:           { type: String, enum: ['repayment'], required: true },
-        originalId:     { type: String, required: true },   // repaymentId
-        loanId:         { type: String, required: true, index: true },
+        type:           { type: String, enum: ['repayment', 'fund', 'loan'], required: true },
+        originalId:     { type: String, required: true },   // repaymentId / fundId / loanId
+        loanId:         { type: String, index: true },      // populated for repayment/loan reversals
         loaneeId:       { type: String },
         borrowerName:   { type: String },
 
         // ── Amounts ───────────────────────────────────────────────────────────
         amount:                { type: Number, required: true },   // amount reversed
-        loanBalanceBefore:     { type: Number, required: true },   // loan balance before reversal
-        loanBalanceAfter:      { type: Number, required: true },   // loan balance after reversal
+        loanBalanceBefore:     { type: Number },   // loan balance before reversal (repayment only)
+        loanBalanceAfter:      { type: Number },   // loan balance after reversal  (repayment only)
 
         // ── Why ───────────────────────────────────────────────────────────────
         reason:        { type: String, required: true, trim: true },
@@ -34,6 +35,7 @@ const lmsReversalSchema = new mongoose.Schema(
 
 lmsReversalSchema.index({ createdAt: -1 })
 lmsReversalSchema.index({ loanId: 1 })
+lmsReversalSchema.plugin(mongoosePaginate)
 
 lmsReversalSchema.pre('save', function (next) {
     if (!this.reversalId) {

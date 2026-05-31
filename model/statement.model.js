@@ -4,7 +4,7 @@ const mongoose = require('mongoose');
 
 const statementSchema = new mongoose.Schema({
     entityId:    { type: String, required: true, index: true }, // loaneeId or loanId
-    entityType:  { type: String, enum: ['loanee', 'loan'], default: 'loanee' },
+    entityType:  { type: String, enum: ['loanee', 'loan', 'investor', 'consultant'], default: 'loanee' },
     r2Key:       { type: String, required: true },
     dataHash:    { type: String, required: true },
     generatedAt: { type: Date,   default: Date.now },

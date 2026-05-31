@@ -1,4 +1,5 @@
 const mongoose = require('mongoose')
+const mongoosePaginate = require('mongoose-paginate-v2')
 
 const lmsRepaymentSchema = new mongoose.Schema(
     {
@@ -22,6 +23,7 @@ const lmsRepaymentSchema = new mongoose.Schema(
 
 lmsRepaymentSchema.index({ createdAt: -1 })
 lmsRepaymentSchema.index({ loanId: 1 })
+lmsRepaymentSchema.plugin(mongoosePaginate)
 
 lmsRepaymentSchema.pre('save', function (next) {
     if (!this.repaymentId) {

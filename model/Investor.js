@@ -1,4 +1,5 @@
 const mongoose = require('mongoose')
+const mongoosePaginate = require('mongoose-paginate-v2')
 
 const investorSchema = new mongoose.Schema(
     {
@@ -19,6 +20,9 @@ const investorSchema = new mongoose.Schema(
     },
     { timestamps: true }
 )
+
+investorSchema.index({ createdAt: -1 })
+investorSchema.plugin(mongoosePaginate)
 
 investorSchema.pre('save', async function (next) {
     if (!this.investorId) {

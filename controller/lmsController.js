@@ -8,6 +8,7 @@ const Commission  = require('../model/Commission')
 const Consultant  = require('../model/Consultant')
 const LmsConfig   = require('../model/LmsConfig')
 const { computeDaysOut, computeTargetCycles, computeLoanStatus, replayBalance } = require('../utils/loanMath')
+const { uploadBuffer, getPresignedUrl } = require('../services/storageClient')
 
 // ─── Commission helper ─────────────────────────────────────────────────────
 
@@ -102,8 +103,21 @@ function enrichLoan(obj) {
 
 async function getInvestors(req, res) {
     try {
-        const investors = await Investor.find().sort({ createdAt: -1 })
-        ok(res, investors)
+        const { page = 1, limit = 20, search = '' } = req.query
+        const filter = search
+            ? { $or: [
+                { fullName:   { $regex: search, $options: 'i' } },
+                { investorId: { $regex: search, $options: 'i' } },
+                { cellNumber: { $regex: search, $options: 'i' } },
+                { email:      { $regex: search, $options: 'i' } },
+            ] }
+            : {}
+        const result = await Investor.paginate(filter, {
+            page: Number(page),
+            limit: Number(limit),
+            sort: { createdAt: -1 },
+        })
+        ok(res, result)
     } catch (e) { fail(res, e.message, 500) }
 }
 
@@ -201,21 +215,63 @@ async function deleteLoanee(req, res) {
 
 async function getLoans(req, res) {
     try {
-        const { page = 1, limit = 100, status, search = '' } = req.query
+        const {
+            page = 1, limit = 25,
+            // Single status (legacy) or comma-separated multi-status
+            status, statuses,
+            search = '',
+            // Voided filter: 'true' = only voided; anything else = exclude voided (default)
+            voided,
+            // Advanced filters
+            loaneeId, investorId, consultantId,
+            dueDateFrom, dueDateTo,
+            balanceDueMin, balanceDueMax,
+        } = req.query
+
         const filter = {}
-        if (status && status !== 'All') filter.status = status
+
+        // Voided: opt-in only — by default exclude voided loans
+        if (voided === 'true') {
+            filter.voided = true
+        } else {
+            filter.voided = { $ne: true }
+        }
+
+        // Status — support legacy single value AND new comma-separated multi value
+        const statusArr = statuses
+            ? statuses.split(',').map((s) => s.trim()).filter(Boolean)
+            : (status && status !== 'All' ? [status] : null)
+        if (statusArr?.length) filter.status = { $in: statusArr }
+
+        // Text search
         if (search) {
             filter.$or = [
                 { borrowerName: { $regex: search, $options: 'i' } },
-                { loanId: { $regex: search, $options: 'i' } },
+                { loanId:       { $regex: search, $options: 'i' } },
             ]
         }
+
+        // Relational filters
+        if (loaneeId)    filter.loaneeId    = loaneeId
+        if (investorId)  filter.investorId  = investorId
+        if (consultantId) filter.consultantId = consultantId
+
+        // Due date range
+        if (dueDateFrom || dueDateTo) {
+            filter.dueDate = {}
+            if (dueDateFrom) filter.dueDate.$gte = new Date(dueDateFrom)
+            if (dueDateTo)   filter.dueDate.$lte = new Date(dueDateTo)
+        }
+
+        // Balance due range
+        if (balanceDueMin !== undefined && balanceDueMin !== '') filter.balanceDue = { ...filter.balanceDue, $gte: Number(balanceDueMin) }
+        if (balanceDueMax !== undefined && balanceDueMax !== '') filter.balanceDue = { ...filter.balanceDue, $lte: Number(balanceDueMax) }
+
         const loans = await LmsLoan.paginate(filter, {
-            page: Number(page),
+            page:  Number(page),
             limit: Number(limit),
-            sort: { createdAt: -1 },
+            sort:  { createdAt: -1 },
         })
-        // Refresh daysOut + status — skip Paid Off loans (immutable)
         loans.docs = loans.docs.map((l) => enrichLoan(l.toObject()))
         ok(res, loans)
     } catch (e) { fail(res, e.message, 500) }
@@ -236,11 +292,20 @@ async function createLoan(req, res) {
         const amount = Number(principal)
         if (amount <= 0) return fail(res, 'Principal must be greater than zero')
 
-        // Available cash = total incoming funds − all principals issued + all repayments received
+        // Available cash = non-reversed funds − non-voided principals + non-reversed repayments
         const [inAgg, outAgg, repAgg] = await Promise.all([
-            IncomingFund.aggregate([{ $group: { _id: null, total: { $sum: '$amount' } } }]),
-            LmsLoan.aggregate([{ $group: { _id: null, total: { $sum: '$principal' } } }]),
-            LmsRepayment.aggregate([{ $group: { _id: null, total: { $sum: '$amount' } } }]),
+            IncomingFund.aggregate([
+                { $match: { reversed: { $ne: true } } },
+                { $group: { _id: null, total: { $sum: '$amount' } } },
+            ]),
+            LmsLoan.aggregate([
+                { $match: { voided: { $ne: true } } },
+                { $group: { _id: null, total: { $sum: '$principal' } } },
+            ]),
+            LmsRepayment.aggregate([
+                { $match: { reversed: { $ne: true } } },
+                { $group: { _id: null, total: { $sum: '$amount' } } },
+            ]),
         ])
         const available = parseFloat(
             ((inAgg[0]?.total || 0) - (outAgg[0]?.total || 0) + (repAgg[0]?.total || 0)).toFixed(2)
@@ -266,21 +331,51 @@ async function createLoan(req, res) {
         })
         ok(res, loan, 201)
 
-        // Background: commission + email (non-blocking)
+        // Background: commission + emails (non-blocking)
         setImmediate(async () => {
             // Commission
             await processImmediateCommission(loan.toObject(), config)
 
-            // Statement email
+            const loanObj = loan.toObject()
+
+            // 1. Loanee statement email
             try {
                 const { sendLoanStatementEmail } = require('../services/loanStatementEmailService')
                 await sendLoanStatementEmail(
-                    loan.toObject(),
+                    loanObj,
                     `Your Loan Has Been Issued — Statement Enclosed (${loan.loanId})`,
                     `A loan of <strong>BWP ${Number(principal).toFixed(2)}</strong> has been issued to your account. Your first statement is attached below.`,
                 )
             } catch (err) {
-                console.error(`[createLoan] Statement email failed for ${loan.loanId}:`, err.message)
+                console.error(`[createLoan] Loanee statement email failed for ${loan.loanId}:`, err.message)
+            }
+
+            // 2. Investor portfolio email
+            if (loanObj.investorId) {
+                try {
+                    const { sendInvestorPortfolioEmail } = require('../services/portfolioEmailService')
+                    await sendInvestorPortfolioEmail(loanObj.investorId, {
+                        subject:     `New Loan Issued From Your Portfolio — ${loan.loanId}`,
+                        bodyNote:    `A new loan of <strong>BWP ${Number(principal).toFixed(2)}</strong> has been issued to <strong>${loanObj.borrowerName}</strong> from your investment account. Your updated portfolio statement is attached.`,
+                        periodLabel: `Loan Issued: ${loan.loanId}`,
+                    })
+                } catch (err) {
+                    console.error(`[createLoan] Investor portfolio email failed for ${loan.loanId}:`, err.message)
+                }
+            }
+
+            // 3. Consultant portfolio email
+            if (loanObj.consultantId) {
+                try {
+                    const { sendConsultantPortfolioEmail } = require('../services/portfolioEmailService')
+                    await sendConsultantPortfolioEmail(loanObj.consultantId, {
+                        subject:     `New Loan Referred — Portfolio Update (${loan.loanId})`,
+                        bodyNote:    `A loan of <strong>BWP ${Number(principal).toFixed(2)}</strong> has been issued to <strong>${loanObj.borrowerName}</strong> based on your referral. Your updated commission and portfolio statement is attached.`,
+                        periodLabel: `Loan Issued: ${loan.loanId}`,
+                    })
+                } catch (err) {
+                    console.error(`[createLoan] Consultant portfolio email failed for ${loan.loanId}:`, err.message)
+                }
             }
         })
     } catch (e) { fail(res, e.message, 500) }
@@ -418,10 +513,105 @@ async function reverseRepayment(req, res) {
 
 async function getReversals(req, res) {
     try {
-        const { loanId } = req.query
+        const { page = 1, limit = 20, loanId } = req.query
         const filter = loanId ? { loanId } : {}
-        const reversals = await LmsReversal.find(filter).sort({ createdAt: -1 })
-        ok(res, reversals)
+        const result = await LmsReversal.paginate(filter, {
+            page: Number(page),
+            limit: Number(limit),
+            sort: { createdAt: -1 },
+        })
+        ok(res, result)
+    } catch (e) { fail(res, e.message, 500) }
+}
+
+// ─── REVERSE INCOMING FUND ─────────────────────────────────────────────────
+
+async function reverseFund(req, res) {
+    try {
+        const { id } = req.params
+        const { reason, reversedBy } = req.body
+        if (!reason) return fail(res, 'reason is required')
+
+        const fund = await IncomingFund.findOne({ fundId: id })
+                  ?? await IncomingFund.findById(id)
+        if (!fund)          return fail(res, 'Fund not found', 404)
+        if (fund.reversed)  return fail(res, 'This fund has already been reversed')
+
+        fund.reversed = true
+        await fund.save()
+
+        const reversal = await LmsReversal.create({
+            type:           'fund',
+            originalId:     fund.fundId,
+            amount:         fund.amount,
+            reason:         reason.trim(),
+            reversedBy:     reversedBy || 'admin',
+            originalRecord: fund.toObject(),
+        })
+
+        fund.reversalId = reversal.reversalId
+        await fund.save()
+
+        ok(res, { reversal, fund })
+    } catch (e) { fail(res, e.message, 500) }
+}
+
+// ─── VOID LOAN ─────────────────────────────────────────────────────────────
+
+async function voidLoan(req, res) {
+    try {
+        const { id } = req.params
+        const { reason, reversedBy } = req.body
+        if (!reason) return fail(res, 'reason is required')
+
+        const loan = await LmsLoan.findById(id)
+                  ?? await LmsLoan.findOne({ loanId: id })
+        if (!loan)         return fail(res, 'Loan not found', 404)
+        if (loan.voided)   return fail(res, 'This loan has already been voided')
+
+        // Cannot void if active (non-reversed) repayments exist
+        const activeRepayments = await LmsRepayment.countDocuments({
+            loanId: loan.loanId,
+            reversed: { $ne: true },
+        })
+        if (activeRepayments > 0) {
+            return fail(res,
+                `Cannot void loan with ${activeRepayments} active repayment(s). Reverse all repayments first.`
+            )
+        }
+
+        loan.voided     = true
+        loan.voidedAt   = new Date()
+        loan.voidReason = reason.trim()
+        await loan.save()
+
+        const reversal = await LmsReversal.create({
+            type:           'loan',
+            originalId:     loan.loanId,
+            borrowerName:   loan.borrowerName,
+            amount:         loan.principal,
+            reason:         reason.trim(),
+            reversedBy:     reversedBy || 'admin',
+            originalRecord: loan.toObject(),
+        })
+
+        // Forfeit any commission linked to this loan (non-blocking)
+        setImmediate(async () => {
+            try {
+                const commission = await Commission.findOne({ loanId: loan.loanId })
+                if (commission && commission.status !== 'forfeited') {
+                    commission.status          = 'forfeited'
+                    commission.forfeitedAt     = new Date()
+                    commission.forfeitedReason = `Loan ${loan.loanId} voided: ${reason.trim()}`
+                    await commission.save()
+                    console.log(`[void] Commission ${commission.commissionId} forfeited for voided loan ${loan.loanId}`)
+                }
+            } catch (err) {
+                console.error('[void] Commission forfeit failed:', err.message)
+            }
+        })
+
+        ok(res, { reversal, loan: loan.toObject() })
     } catch (e) { fail(res, e.message, 500) }
 }
 
@@ -551,7 +741,6 @@ async function recordRepayment(req, res) {
         setImmediate(async () => {
             try {
                 const { buildReceiptHtml } = require('../utils/receiptHtml')
-                const { uploadBuffer, getPresignedUrl } = require('../utils/r2')
                 const { post }             = require('../services/commonClient')
                 const pdf                  = require('html-pdf')
 
@@ -616,8 +805,6 @@ async function getRepaymentReceipt(req, res) {
                        ?? await LmsRepayment.findById(req.params.id)
         if (!repayment) return fail(res, 'Repayment not found', 404)
 
-        const { getPresignedUrl, uploadBuffer } = require('../utils/r2')
-
         // Generate once on first request (covers seeded / historical repayments)
         if (!repayment.receiptKey) {
             const loan = await LmsLoan.findOne({ loanId: repayment.loanId })
@@ -652,8 +839,23 @@ async function getRepaymentReceipt(req, res) {
 
 async function getIncomingFunds(req, res) {
     try {
-        const funds = await IncomingFund.find().sort({ date: -1 })
-        ok(res, funds)
+        const { page = 1, limit = 20, search = '', investorId } = req.query
+        const filter = {}
+        if (investorId) filter.investorId = investorId
+        if (search) {
+            filter.$or = [
+                { description:   { $regex: search, $options: 'i' } },
+                { investorName:  { $regex: search, $options: 'i' } },
+                { reference:     { $regex: search, $options: 'i' } },
+                { fundId:        { $regex: search, $options: 'i' } },
+            ]
+        }
+        const result = await IncomingFund.paginate(filter, {
+            page: Number(page),
+            limit: Number(limit),
+            sort: { date: -1 },
+        })
+        ok(res, result)
     } catch (e) { fail(res, e.message, 500) }
 }
 
@@ -704,10 +906,22 @@ async function deleteIncomingFund(req, res) {
 
 async function getRepayments(req, res) {
     try {
-        const { loanId } = req.query
-        const filter = loanId ? { loanId } : {}
-        const repayments = await LmsRepayment.find(filter).sort({ paymentDate: -1 })
-        ok(res, repayments)
+        const { page = 1, limit = 20, loanId, search = '' } = req.query
+        const filter = {}
+        if (loanId) filter.loanId = loanId
+        if (search) {
+            filter.$or = [
+                { borrowerName: { $regex: search, $options: 'i' } },
+                { repaymentId:  { $regex: search, $options: 'i' } },
+                { loanId:       { $regex: search, $options: 'i' } },
+            ]
+        }
+        const result = await LmsRepayment.paginate(filter, {
+            page: Number(page),
+            limit: Number(limit),
+            sort: { paymentDate: -1 },
+        })
+        ok(res, result)
     } catch (e) { fail(res, e.message, 500) }
 }
 
@@ -715,28 +929,29 @@ async function getRepayments(req, res) {
 
 async function getDashboard(req, res) {
     try {
+        // Exclude voided loans, reversed funds, and reversed repayments from all calculations
         const [loans, funds, repayments] = await Promise.all([
-            LmsLoan.find(),
-            IncomingFund.find(),
-            LmsRepayment.find(),
+            LmsLoan.find({ voided: { $ne: true } }),
+            IncomingFund.find({ reversed: { $ne: true } }),
+            LmsRepayment.find({ reversed: { $ne: true } }),
         ])
 
         // Recompute live daysOut + status — skip Paid Off loans
         const liveLoans = loans.map((l) => enrichLoan(l.toObject()))
 
-        const totalCapital = funds.reduce((s, f) => s + f.amount, 0)
-        const totalRepaid = repayments.reduce((s, r) => s + r.amount, 0)
+        const totalCapital         = funds.reduce((s, f) => s + f.amount, 0)
+        const totalRepaid          = repayments.reduce((s, r) => s + r.amount, 0)
         const totalPrincipalLoaned = liveLoans.reduce((s, l) => s + l.principal, 0)
         const totalInterestAccrued = liveLoans.reduce((s, l) => s + l.interestAccrued, 0)
-        const totalBalanceDue = liveLoans
+        const totalBalanceDue      = liveLoans
             .filter((l) => l.status !== 'Paid Off')
             .reduce((s, l) => s + l.balanceDue, 0)
-        const activeCount = liveLoans.filter((l) => l.status !== 'Paid Off').length
-        const cashBalance = parseFloat((totalCapital - totalPrincipalLoaned + totalRepaid).toFixed(2))
+        const activeCount  = liveLoans.filter((l) => l.status !== 'Paid Off').length
+        const cashBalance  = parseFloat((totalCapital - totalPrincipalLoaned + totalRepaid).toFixed(2))
 
         const statusBreakdown = {
-            Active: liveLoans.filter((l) => l.status === 'Active').length,
-            Overdue: liveLoans.filter((l) => l.status === 'Overdue').length,
+            Active:    liveLoans.filter((l) => l.status === 'Active').length,
+            Overdue:   liveLoans.filter((l) => l.status === 'Overdue').length,
             'Paid Off': liveLoans.filter((l) => l.status === 'Paid Off').length,
         }
 
@@ -758,10 +973,20 @@ async function getDashboard(req, res) {
 
 async function getAvailableCapital(req, res) {
     try {
+        // Exclude reversed funds, voided loans, and reversed repayments
         const [inAgg, outAgg, repAgg] = await Promise.all([
-            IncomingFund.aggregate([{ $group: { _id: null, total: { $sum: '$amount' } } }]),
-            LmsLoan.aggregate([{ $group: { _id: null, total: { $sum: '$principal' } } }]),
-            LmsRepayment.aggregate([{ $group: { _id: null, total: { $sum: '$amount' } } }]),
+            IncomingFund.aggregate([
+                { $match: { reversed: { $ne: true } } },
+                { $group: { _id: null, total: { $sum: '$amount' } } },
+            ]),
+            LmsLoan.aggregate([
+                { $match: { voided: { $ne: true } } },
+                { $group: { _id: null, total: { $sum: '$principal' } } },
+            ]),
+            LmsRepayment.aggregate([
+                { $match: { reversed: { $ne: true } } },
+                { $group: { _id: null, total: { $sum: '$amount' } } },
+            ]),
         ])
         const totalIn       = inAgg[0]?.total  || 0
         const totalDeployed = outAgg[0]?.total  || 0
@@ -775,41 +1000,137 @@ async function getAvailableCapital(req, res) {
 
 async function getTransactionLog(req, res) {
     try {
-        const [funds, repayments, loans] = await Promise.all([
+        const { page = 1, limit = 50, type: typeFilter, search = '' } = req.query
+
+        const [funds, repayments, loans, reversals] = await Promise.all([
             IncomingFund.find().sort({ date: 1 }),
             LmsRepayment.find().sort({ paymentDate: 1 }),
             LmsLoan.find().sort({ issueDate: 1 }),
+            LmsReversal.find().sort({ createdAt: 1 }),
         ])
+
+        // Count active (non-reversed) repayments per loan to determine voidability
+        const activeRepCountByLoan = {}
+        repayments.forEach((r) => {
+            if (!r.reversed) {
+                activeRepCountByLoan[r.loanId] = (activeRepCountByLoan[r.loanId] || 0) + 1
+            }
+        })
 
         const entries = []
 
-        funds.forEach((f) => entries.push({
-            date: f.date, type: 'Incoming Fund',
-            description: f.description, reference: f.investorName,
-            amount: f.amount, effect: f.amount,
-        }))
+        funds.forEach((f) => {
+            entries.push({
+                id:          f.fundId,
+                mongoId:     String(f._id),
+                date:        f.date,
+                type:        'Incoming Fund',
+                description: f.description,
+                reference:   f.investorName,
+                amount:      f.amount,
+                effect:      f.amount,   // always keep original effect; reversal entry offsets it
+                reversed:    !!f.reversed,
+                reversible:  !f.reversed,
+                reversalId:  f.reversalId || null,
+                cannotReverseReason: null,
+            })
+        })
 
-        loans.forEach((l) => entries.push({
-            date: l.issueDate, type: 'Loan Issued',
-            description: `Loan issued — ${l.borrowerName}`, reference: l.loanId,
-            amount: l.principal, effect: -l.principal,
-        }))
+        loans.forEach((l) => {
+            const activeReps = activeRepCountByLoan[l.loanId] || 0
+            entries.push({
+                id:          l.loanId,
+                mongoId:     String(l._id),
+                date:        l.issueDate,
+                type:        'Loan Issued',
+                description: `Loan issued — ${l.borrowerName}`,
+                reference:   l.loanId,
+                amount:      l.principal,
+                effect:      -l.principal,
+                reversed:    !!l.voided,
+                reversible:  !l.voided && activeReps === 0,
+                reversalId:  null,
+                cannotReverseReason: !l.voided && activeReps > 0
+                    ? `Has ${activeReps} active repayment(s) — reverse them first`
+                    : null,
+            })
+        })
 
-        repayments.forEach((r) => entries.push({
-            date: r.paymentDate, type: 'Repayment',
-            description: `Repayment — ${r.borrowerName}`, reference: r.loanId,
-            amount: r.amount, effect: r.amount,
-        }))
+        repayments.forEach((r) => {
+            entries.push({
+                id:          r.repaymentId,
+                mongoId:     String(r._id),
+                date:        r.paymentDate,
+                type:        'Repayment',
+                description: `Repayment — ${r.borrowerName}`,
+                reference:   r.loanId,
+                amount:      r.amount,
+                effect:      r.amount,
+                reversed:    !!r.reversed,
+                reversible:  !r.reversed,
+                reversalId:  r.reversalId || null,
+                cannotReverseReason: null,
+            })
+        })
 
+        reversals.forEach((rv) => {
+            // Reversal effect offsets the original: repayment/fund reversals subtract; loan void adds back
+            const rvEffect = rv.type === 'loan' ? rv.amount : -rv.amount
+            entries.push({
+                id:          rv.reversalId,
+                mongoId:     String(rv._id),
+                date:        rv.createdAt,
+                type:        'Reversal',
+                description: `[${rv.type.toUpperCase()} REVERSED] ${rv.originalId} — ${rv.reason}`,
+                reference:   rv.originalId,
+                amount:      rv.amount,
+                effect:      rvEffect,
+                reversed:    false,
+                reversible:  false,
+                reversalId:  null,
+                cannotReverseReason: null,
+                reversalType: rv.type,
+            })
+        })
+
+        // Sort all entries chronologically
         entries.sort((a, b) => new Date(a.date) - new Date(b.date))
 
+        // Apply type + search filters before cumulative balance (so filter doesn't break running total)
+        // We compute balance on FULL set, then paginate
         let balance = 0
         const withBalance = entries.map((e) => {
             balance = parseFloat((balance + e.effect).toFixed(2))
             return { ...e, cumulativeBalance: balance }
         })
 
-        ok(res, withBalance.reverse())
+        // Filter after balance calculation (so balance column stays accurate to full ledger)
+        let filtered = withBalance
+        if (typeFilter && typeFilter !== 'all') {
+            filtered = filtered.filter((e) => e.type === typeFilter)
+        }
+        if (search) {
+            const s = search.toLowerCase()
+            filtered = filtered.filter((e) =>
+                (e.description || '').toLowerCase().includes(s) ||
+                (e.reference   || '').toLowerCase().includes(s) ||
+                (e.id          || '').toLowerCase().includes(s)
+            )
+        }
+
+        // Show newest first then paginate
+        const reversed_log = [...filtered].reverse()
+        const pageNum  = Number(page)
+        const limitNum = Number(limit)
+        const start    = (pageNum - 1) * limitNum
+        const paginated = reversed_log.slice(start, start + limitNum)
+
+        ok(res, {
+            docs:       paginated,
+            totalDocs:  filtered.length,
+            totalPages: Math.ceil(filtered.length / limitNum),
+            page:       pageNum,
+        })
     } catch (e) { fail(res, e.message, 500) }
 }
 
@@ -827,8 +1148,6 @@ async function generateLoaneeStatement(req, res) {
         const loans = await LmsLoan.find({ loaneeId: loanee.loaneeId }).sort({ issueDate: 1 })
         const loanIds = loans.map(l => l.loanId)
         const repayments = await LmsRepayment.find({ loanId: { $in: loanIds } }).sort({ paymentDate: 1 })
-
-        const { getPresignedUrl, uploadBuffer } = require('../utils/r2')
 
         // ── Deduplication: skip regeneration if data hasn't changed ──────────
         const currentHash = hashStatementData(
@@ -895,8 +1214,6 @@ async function generateLoanStatement(req, res) {
         const loanee = await LmsLoanee.findOne({ loaneeId: loan.loaneeId })
         const repayments = await LmsRepayment.find({ loanId: loan.loanId }).sort({ paymentDate: 1 })
 
-        const { getPresignedUrl, uploadBuffer } = require('../utils/r2')
-
         // ── Deduplication ─────────────────────────────────────────────────────
         const currentHash = hashLoanStatementData(loan.toObject(), repayments.map(r => r.toObject()))
 
@@ -950,6 +1267,424 @@ async function generateLoanStatement(req, res) {
     } catch (e) { fail(res, e.message, 500) }
 }
 
+// ─── ON-DEMAND PORTFOLIO STATEMENTS ───────────────────────────────────────────
+
+/**
+ * POST /investors/:id/portfolio-statement
+ * Generates (or retrieves cached) investor portfolio PDF and returns a 7-day presigned URL.
+ * Optionally sends an email if send=true is passed in the body.
+ */
+async function generateInvestorStatement(req, res) {
+    try {
+        const { id } = req.params
+        const { send = false } = req.body || {}
+
+        const {
+            buildAndCacheInvestorPortfolio,
+            sendInvestorPortfolioEmail,
+        } = require('../services/portfolioEmailService')
+
+        const periodLabel = new Date().toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
+
+        if (send) {
+            await sendInvestorPortfolioEmail(id, { periodLabel })
+        }
+
+        const { url, investor } = await buildAndCacheInvestorPortfolio(id, periodLabel)
+        ok(res, { url, investorId: investor.investorId, fullName: investor.fullName, generatedAt: new Date().toISOString() })
+    } catch (e) { fail(res, e.message, 500) }
+}
+
+/**
+ * POST /consultants/:id/portfolio-statement
+ * Generates (or retrieves cached) consultant portfolio PDF and returns a 7-day presigned URL.
+ * Optionally sends an email if send=true is passed in the body.
+ */
+async function generateConsultantStatement(req, res) {
+    try {
+        const { id } = req.params
+        const { send = false } = req.body || {}
+
+        const {
+            buildAndCacheConsultantPortfolio,
+            sendConsultantPortfolioEmail,
+        } = require('../services/portfolioEmailService')
+
+        const periodLabel = new Date().toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
+
+        if (send) {
+            await sendConsultantPortfolioEmail(id, { periodLabel })
+        }
+
+        const { url, consultant } = await buildAndCacheConsultantPortfolio(id, periodLabel)
+        ok(res, { url, consultantId: consultant.consultantId, fullName: consultant.fullName, generatedAt: new Date().toISOString() })
+    } catch (e) { fail(res, e.message, 500) }
+}
+
+// ─── REVERSAL PREVIEW ENDPOINTS ───────────────────────────────────────────────
+
+/**
+ * GET /repayments/:id/reversal-preview
+ * Shows exactly what will happen if this repayment is reversed, without executing it.
+ */
+async function getRepaymentReversalPreview(req, res) {
+    try {
+        const { id } = req.params
+
+        const repayment = await LmsRepayment.findOne({ repaymentId: id })
+                       ?? await LmsRepayment.findById(id)
+        if (!repayment) return fail(res, 'Repayment not found', 404)
+        if (repayment.reversed) return fail(res, 'This repayment has already been reversed')
+
+        const loan = await LmsLoan.findOne({ loanId: repayment.loanId })
+        if (!loan) return fail(res, 'Associated loan not found', 404)
+
+        const loanBalanceBefore = parseFloat(loan.balanceDue.toFixed(2))
+        const loanBalanceAfter  = parseFloat((loan.balanceDue + repayment.amount).toFixed(2))
+
+        // Determine if loan would reopen
+        const wasReopenedFrom = loan.status === 'Paid Off' ? 'Paid Off' : null
+        const loanStatusBefore = loan.status
+        // Simulate new status: if Paid Off restore it to active/overdue
+        const loanStatusAfter  = loan.status === 'Paid Off'
+            ? computeLoanStatus({ ...loan.toObject(), balanceDue: loanBalanceAfter, totalRepaid: Math.max(0, loan.totalRepaid - repayment.amount) })
+            : loan.status
+
+        // Commission impact
+        const commission = await Commission.findOne({ loanId: loan.loanId }).lean()
+        let commissionImpact = null
+        if (commission) {
+            const triggeredPayouts = commission.payouts.filter((p) => p.repaymentId === repayment.repaymentId)
+            const undoAmount = triggeredPayouts.reduce((s, p) => s + p.amount, 0)
+            if (undoAmount > 0) {
+                const newPaidAmount = parseFloat(Math.max(0, commission.paidAmount - undoAmount).toFixed(2))
+                let newStatus = commission.status
+                if (commission.status === 'paid' && newPaidAmount < commission.totalCommission) {
+                    newStatus = newPaidAmount > 0 ? 'partial' : 'pending'
+                }
+                commissionImpact = {
+                    commissionId:      commission.commissionId,
+                    consultantName:    commission.consultantName,
+                    consultantId:      commission.consultantId,
+                    totalCommission:   commission.totalCommission,
+                    paidAmountBefore:  commission.paidAmount,
+                    paidAmountAfter:   newPaidAmount,
+                    undoAmount,
+                    statusBefore:      commission.status,
+                    statusAfter:       newStatus,
+                    payoutsRevoked:    triggeredPayouts,
+                }
+            }
+        }
+
+        ok(res, {
+            repayment: {
+                repaymentId:   repayment.repaymentId,
+                amount:        repayment.amount,
+                paymentDate:   repayment.paymentDate,
+                paymentMethod: repayment.paymentMethod,
+            },
+            loan: {
+                loanId:          loan.loanId,
+                borrowerName:    loan.borrowerName,
+                balanceBefore:   loanBalanceBefore,
+                balanceAfter:    loanBalanceAfter,
+                statusBefore:    loanStatusBefore,
+                statusAfter:     loanStatusAfter,
+                willReopen:      wasReopenedFrom === 'Paid Off',
+            },
+            commissionImpact,
+            summary: [
+                `Repayment of BWP ${repayment.amount.toFixed(2)} will be reversed`,
+                `Loan ${loan.loanId} balance: BWP ${loanBalanceBefore.toFixed(2)} → BWP ${loanBalanceAfter.toFixed(2)}`,
+                wasReopenedFrom ? `Loan status: Paid Off → ${loanStatusAfter} (loan will reopen)` : null,
+                commissionImpact ? `Commission to ${commissionImpact.consultantName}: BWP ${commissionImpact.paidAmountBefore.toFixed(2)} paid → BWP ${commissionImpact.paidAmountAfter.toFixed(2)} (BWP ${commissionImpact.undoAmount.toFixed(2)} revoked)` : null,
+                commissionImpact && commissionImpact.statusBefore !== commissionImpact.statusAfter ? `Commission status: ${commissionImpact.statusBefore} → ${commissionImpact.statusAfter}` : null,
+            ].filter(Boolean),
+        })
+    } catch (e) { fail(res, e.message, 500) }
+}
+
+/**
+ * GET /incoming-funds/:id/reversal-preview
+ * Shows exactly what will happen if this fund is reversed, without executing it.
+ */
+async function getFundReversalPreview(req, res) {
+    try {
+        const { id } = req.params
+
+        const fund = await IncomingFund.findOne({ fundId: id })
+                  ?? await IncomingFund.findById(id)
+        if (!fund) return fail(res, 'Fund not found', 404)
+        if (fund.reversed) return fail(res, 'This fund has already been reversed')
+
+        // Current available capital
+        const [inAgg, outAgg, repAgg] = await Promise.all([
+            IncomingFund.aggregate([
+                { $match: { reversed: { $ne: true } } },
+                { $group: { _id: null, total: { $sum: '$amount' } } },
+            ]),
+            LmsLoan.aggregate([
+                { $match: { voided: { $ne: true } } },
+                { $group: { _id: null, total: { $sum: '$principal' } } },
+            ]),
+            LmsRepayment.aggregate([
+                { $match: { reversed: { $ne: true } } },
+                { $group: { _id: null, total: { $sum: '$amount' } } },
+            ]),
+        ])
+        const totalIn       = inAgg[0]?.total  || 0
+        const totalDeployed = outAgg[0]?.total  || 0
+        const totalRepaid   = repAgg[0]?.total  || 0
+        const capitalBefore = parseFloat((totalIn - totalDeployed + totalRepaid).toFixed(2))
+        const capitalAfter  = parseFloat((capitalBefore - fund.amount).toFixed(2))
+
+        ok(res, {
+            fund: {
+                fundId:       fund.fundId,
+                amount:       fund.amount,
+                investorName: fund.investorName,
+                investorId:   fund.investorId,
+                date:         fund.date,
+                description:  fund.description,
+            },
+            capital: {
+                before:       capitalBefore,
+                after:        capitalAfter,
+                willGoNegative: capitalAfter < 0,
+            },
+            summary: [
+                `Fund of BWP ${fund.amount.toFixed(2)} from ${fund.investorName} will be reversed`,
+                `Available capital: BWP ${capitalBefore.toFixed(2)} → BWP ${capitalAfter.toFixed(2)}`,
+                capitalAfter < 0 ? `⚠️ Capital will go negative by BWP ${Math.abs(capitalAfter).toFixed(2)}` : null,
+            ].filter(Boolean),
+        })
+    } catch (e) { fail(res, e.message, 500) }
+}
+
+/**
+ * GET /loans/:id/void-preview
+ * Shows exactly what will happen if this loan is voided, without executing it.
+ */
+async function getLoanVoidPreview(req, res) {
+    try {
+        const { id } = req.params
+
+        const loan = await LmsLoan.findById(id)
+                  ?? await LmsLoan.findOne({ loanId: id })
+        if (!loan)       return fail(res, 'Loan not found', 404)
+        if (loan.voided) return fail(res, 'This loan has already been voided')
+
+        // Check for blocking active repayments
+        const activeRepayments = await LmsRepayment.find({
+            loanId:   loan.loanId,
+            reversed: { $ne: true },
+        }).lean()
+
+        const isBlocked = activeRepayments.length > 0
+
+        // Commission impact
+        const commission = await Commission.findOne({ loanId: loan.loanId }).lean()
+        let commissionImpact = null
+        if (commission && commission.status !== 'forfeited') {
+            commissionImpact = {
+                commissionId:    commission.commissionId,
+                consultantName:  commission.consultantName,
+                consultantId:    commission.consultantId,
+                totalCommission: commission.totalCommission,
+                paidAmount:      commission.paidAmount,
+                statusBefore:    commission.status,
+                statusAfter:     'forfeited',
+            }
+        }
+
+        // Capital impact: principal returns to available pool
+        const [inAgg, outAgg, repAgg] = await Promise.all([
+            IncomingFund.aggregate([
+                { $match: { reversed: { $ne: true } } },
+                { $group: { _id: null, total: { $sum: '$amount' } } },
+            ]),
+            LmsLoan.aggregate([
+                { $match: { voided: { $ne: true } } },
+                { $group: { _id: null, total: { $sum: '$principal' } } },
+            ]),
+            LmsRepayment.aggregate([
+                { $match: { reversed: { $ne: true } } },
+                { $group: { _id: null, total: { $sum: '$amount' } } },
+            ]),
+        ])
+        const totalIn       = inAgg[0]?.total  || 0
+        const totalDeployed = outAgg[0]?.total  || 0
+        const totalRepaid   = repAgg[0]?.total  || 0
+        const capitalBefore = parseFloat((totalIn - totalDeployed + totalRepaid).toFixed(2))
+        const capitalAfter  = parseFloat((capitalBefore + loan.principal).toFixed(2))
+
+        ok(res, {
+            loan: {
+                loanId:        loan.loanId,
+                borrowerName:  loan.borrowerName,
+                principal:     loan.principal,
+                status:        loan.status,
+                issueDate:     loan.issueDate,
+                dueDate:       loan.dueDate,
+                balanceDue:    loan.balanceDue,
+            },
+            isBlocked,
+            blockingReason: isBlocked
+                ? `Cannot void: ${activeRepayments.length} active repayment(s) exist. Reverse all repayments first.`
+                : null,
+            activeRepayments: isBlocked ? activeRepayments.map((r) => ({
+                repaymentId: r.repaymentId,
+                amount:      r.amount,
+                paymentDate: r.paymentDate,
+            })) : [],
+            capital: {
+                before:      capitalBefore,
+                after:       capitalAfter,
+                principalRestored: loan.principal,
+            },
+            commissionImpact,
+            summary: [
+                isBlocked
+                    ? `❌ Blocked: ${activeRepayments.length} active repayment(s) must be reversed first`
+                    : `Loan ${loan.loanId} for BWP ${loan.principal.toFixed(2)} (${loan.borrowerName}) will be voided`,
+                !isBlocked ? `Available capital: BWP ${capitalBefore.toFixed(2)} → BWP ${capitalAfter.toFixed(2)} (BWP ${loan.principal.toFixed(2)} returned to pool)` : null,
+                commissionImpact ? `Commission to ${commissionImpact.consultantName}: BWP ${commissionImpact.totalCommission.toFixed(2)} total (BWP ${commissionImpact.paidAmount.toFixed(2)} paid) will be forfeited` : null,
+                commissionImpact ? `Commission status: ${commissionImpact.statusBefore} → forfeited` : null,
+            ].filter(Boolean),
+        })
+    } catch (e) { fail(res, e.message, 500) }
+}
+
+// ─── DASHBOARD TRENDS ──────────────────────────────────────────────────────
+
+async function getDashboardTrends(req, res) {
+    try {
+        const now   = new Date()
+        const year  = now.getFullYear()
+        const start = new Date(year, 0, 1)  // Jan 1 of current year
+        const end   = now                   // cap at today — no future month data
+
+        const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
+
+        const [loanAgg, repayAgg, fundAgg] = await Promise.all([
+            LmsLoan.aggregate([
+                { $match: { voided: { $ne: true }, issueDate: { $gte: start, $lte: end } } },
+                { $group: {
+                    _id:       { month: { $month: '$issueDate' } },
+                    principal: { $sum: '$principal' },
+                    interest:  { $sum: '$interestAccrued' },
+                    count:     { $sum: 1 },
+                }},
+            ]),
+            LmsRepayment.aggregate([
+                { $match: { reversed: { $ne: true }, paymentDate: { $gte: start, $lte: end } } },
+                { $group: {
+                    _id:    { month: { $month: '$paymentDate' } },
+                    amount: { $sum: '$amount' },
+                    count:  { $sum: 1 },
+                }},
+            ]),
+            IncomingFund.aggregate([
+                { $match: { reversed: { $ne: true }, date: { $gte: start, $lte: end } } },
+                { $group: {
+                    _id:    { month: { $month: '$date' } },
+                    amount: { $sum: '$amount' },
+                }},
+            ]),
+        ])
+
+        // MongoDB $month is 1-based; map to 0-based index for array position
+        const loanMap  = Object.fromEntries(loanAgg.map(r  => [r._id.month, r]))
+        const repayMap = Object.fromEntries(repayAgg.map(r => [r._id.month, r]))
+        const fundMap  = Object.fromEntries(fundAgg.map(r  => [r._id.month, r]))
+
+        ok(res, {
+            labels:          MONTHS,
+            loans:           MONTHS.map((_, i) => loanMap[i + 1]?.principal || 0),
+            interest:        MONTHS.map((_, i) => loanMap[i + 1]?.interest  || 0),
+            repayments:      MONTHS.map((_, i) => repayMap[i + 1]?.amount   || 0),
+            injections:      MONTHS.map((_, i) => fundMap[i + 1]?.amount    || 0),
+            loanCounts:      MONTHS.map((_, i) => loanMap[i + 1]?.count  || 0),
+            repaymentCounts: MONTHS.map((_, i) => repayMap[i + 1]?.count || 0),
+        })
+    } catch (e) { fail(res, e.message, 500) }
+}
+
+// ─── DASHBOARD PROJECTIONS ─────────────────────────────────────────────────
+
+async function getDashboardProjections(req, res) {
+    try {
+        const now          = new Date()
+        const year         = now.getFullYear()
+        const currentMonth = now.getMonth() + 1  // 1-based
+        const start        = new Date(year, 0, 1)
+        const MONTHS       = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
+
+        // Historical interest grouped by loan issue month (Jan → currentMonth)
+        const [loanAgg, fundAgg, repayAgg] = await Promise.all([
+            LmsLoan.aggregate([
+                { $match: { voided: { $ne: true }, issueDate: { $gte: start, $lte: now } } },
+                { $group: {
+                    _id:      { month: { $month: '$issueDate' } },
+                    interest: { $sum: '$interestAccrued' },
+                }},
+            ]),
+            IncomingFund.aggregate([
+                { $match: { reversed: { $ne: true } } },
+                { $group: { _id: null, total: { $sum: '$amount' } } },
+            ]),
+            LmsRepayment.aggregate([
+                { $match: { reversed: { $ne: true } } },
+                { $group: { _id: null, total: { $sum: '$amount' } } },
+            ]),
+        ])
+
+        // Active loans for projection
+        const activeLoans = await LmsLoan.find({
+            status: { $in: ['Active', 'Overdue'] },
+            voided: { $ne: true },
+        }).lean()
+
+        const totalCapital      = fundAgg[0]?.total  || 0
+        const totalRepaid       = repayAgg[0]?.total  || 0
+        const totalPrincipalOut = activeLoans.reduce((s, l) => s + l.principal,  0)
+        const totalBalanceDue   = activeLoans.reduce((s, l) => s + l.balanceDue, 0)
+        const cashBalance       = parseFloat((totalCapital - totalPrincipalOut + totalRepaid).toFixed(2))
+        const currentExpected   = parseFloat((cashBalance + totalBalanceDue).toFixed(2))
+
+        // Monthly interest projection: each active loan accrues interestRate × balanceDue per cycle
+        const perMonthInterest  = parseFloat(
+            activeLoans.reduce((s, l) => s + l.balanceDue * (l.interestRate || 0.3), 0).toFixed(2)
+        )
+
+        const interestMap = Object.fromEntries(loanAgg.map(r => [r._id.month, r.interest]))
+
+        // Interest: actual for past months, projected (constant) for future months
+        const interest = MONTHS.map((_, i) => {
+            const m = i + 1
+            return m <= currentMonth ? (interestMap[m] || 0) : parseFloat(perMonthInterest.toFixed(2))
+        })
+
+        // Expected total: null for months before current (no historical tracking),
+        // then grows by perMonthInterest each projected month
+        const expectedTotal = MONTHS.map((_, i) => {
+            const monthsAhead = i + 1 - currentMonth
+            if (monthsAhead < 0) return null
+            return parseFloat((currentExpected + monthsAhead * perMonthInterest).toFixed(2))
+        })
+
+        ok(res, {
+            labels:          MONTHS,
+            interest,
+            expectedTotal,
+            forecastCount:   12 - currentMonth,
+            perMonthInterest,
+            currentExpected,
+        })
+    } catch (e) { fail(res, e.message, 500) }
+}
+
 module.exports = {
     getInvestors, createInvestor, getInvestor, updateInvestor, deleteInvestor,
     getLoanees, createLoanee, getLoanee, updateLoanee, deleteLoanee,
@@ -958,10 +1693,19 @@ module.exports = {
     getIncomingFunds, createIncomingFund, getIncomingFund, updateIncomingFund, deleteIncomingFund,
     getRepayments,
     getDashboard,
+    getDashboardTrends,
+    getDashboardProjections,
     getTransactionLog,
     generateLoaneeStatement,
     generateLoanStatement,
     getRepaymentReceipt,
     reverseRepayment,
+    reverseFund,
+    voidLoan,
     getReversals,
+    generateInvestorStatement,
+    generateConsultantStatement,
+    getRepaymentReversalPreview,
+    getFundReversalPreview,
+    getLoanVoidPreview,
 }

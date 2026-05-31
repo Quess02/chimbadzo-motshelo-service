@@ -1,5 +1,6 @@
 'use strict'
 const mongoose = require('mongoose')
+const mongoosePaginate = require('mongoose-paginate-v2')
 
 const consultantSchema = new mongoose.Schema(
     {
@@ -28,6 +29,7 @@ const consultantSchema = new mongoose.Schema(
 )
 
 consultantSchema.index({ createdAt: -1 })
+consultantSchema.plugin(mongoosePaginate)
 
 consultantSchema.pre('save', async function (next) {
     if (!this.consultantId) {

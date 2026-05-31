@@ -31,6 +31,11 @@ const lmsLoanSchema = new mongoose.Schema(
         cycles: { type: Number, default: 1 },
         status: { type: String, enum: ['Active', 'Overdue', 'Paid Off'], default: 'Active' },
         notes: { type: String },
+
+        // ── Void (loan issued by mistake) ─────────────────────────────────────
+        voided:     { type: Boolean, default: false },
+        voidedAt:   { type: Date },
+        voidReason: { type: String },
     },
     { timestamps: true }
 )

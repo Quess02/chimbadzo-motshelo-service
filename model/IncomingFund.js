@@ -1,4 +1,5 @@
 const mongoose = require('mongoose')
+const mongoosePaginate = require('mongoose-paginate-v2')
 
 const incomingFundSchema = new mongoose.Schema(
     {
@@ -10,11 +11,16 @@ const incomingFundSchema = new mongoose.Schema(
         notes: { type: String, trim: true },
         investorId: { type: String, required: true },
         investorName: { type: String, required: true },
+
+        // ── Reversal ──────────────────────────────────────────────────────────
+        reversed:   { type: Boolean, default: false },
+        reversalId: { type: String, default: null },
     },
     { timestamps: true }
 )
 
 incomingFundSchema.index({ createdAt: -1 })
+incomingFundSchema.plugin(mongoosePaginate)
 
 incomingFundSchema.pre('save', async function (next) {
     if (!this.fundId) {

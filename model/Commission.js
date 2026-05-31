@@ -1,5 +1,6 @@
 'use strict'
 const mongoose = require('mongoose')
+const mongoosePaginate = require('mongoose-paginate-v2')
 
 const payoutSchema = new mongoose.Schema({
     date:        { type: Date, default: Date.now },
@@ -47,6 +48,7 @@ const commissionSchema = new mongoose.Schema(
 
 commissionSchema.index({ createdAt: -1 })
 commissionSchema.index({ status: 1 })
+commissionSchema.plugin(mongoosePaginate)
 
 commissionSchema.pre('save', async function (next) {
     if (!this.commissionId) {

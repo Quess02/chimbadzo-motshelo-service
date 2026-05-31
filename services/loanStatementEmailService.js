@@ -5,6 +5,7 @@ const LmsRepayment = require('../model/LmsRepayment')
 const Statement  = require('../model/statement.model')
 const { hashLoanStatementData } = require('../utils/statementHash')
 const { post } = require('./commonClient')
+const { uploadBuffer, getPresignedUrl } = require('./storageClient')
 
 /**
  * Generate (or reuse cached) a loan statement PDF and email the download link
@@ -23,7 +24,6 @@ async function sendLoanStatementEmail(loan, subject, bodyNote) {
         .sort({ paymentDate: 1 })
         .lean()
 
-    const { getPresignedUrl, uploadBuffer } = require('../utils/r2')
     const currentHash = hashLoanStatementData(loan, repayments)
 
     let r2Key

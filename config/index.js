@@ -2,8 +2,8 @@ require('dotenv').config();
 const Joi = require('joi');
 
 const envSchema = Joi.object({
-  PORT: Joi.number().default(4000),
-  MONGO_URI: Joi.string().default(process.env.DB_URL || ''),
+  PORT: Joi.number().default(3003),
+  MONGO_URI: Joi.string().default(process.env.MONGO_URI || process.env.DB_URL || ''),
   REDIS_URL: Joi.string().default(`redis://${process.env.REDIS_HOST || '127.0.0.1'}:${process.env.REDIS_PORT || '6379'}`),
   JWT_ACCESS_SECRET: Joi.string().min(12).default(process.env.JWT_ACCESS_SECRET || ''),
   JWT_REFRESH_SECRET: Joi.string().min(12).default(process.env.JWT_REFRESH_SECRET || ''),

@@ -1,47 +1,30 @@
-'use strict'
-
-const http  = require('http')
-const https = require('https')
+'use strict';
 
 /**
- * Lightweight internal HTTP client for calling the Common Service.
- * Uses only Node built-ins — no extra dependencies.
+ * Lightweight HTTP client for calling the shared Common Service internal API.
  */
-function post(path, body) {
-    return new Promise((resolve, reject) => {
-        const baseUrl = process.env.COMMON_SERVICE_URL || 'http://localhost:3013'
-        const apiKey  = process.env.INTERNAL_API_KEY   || ''
-        const payload = JSON.stringify(body)
 
-        const url    = new URL(path, baseUrl)
-        const client = url.protocol === 'https:' ? https : http
+const COMMON_BASE = () =>
+    (process.env.COMMON_SERVICE_URL || 'http://localhost:3002').replace(/\/$/, '');
 
-        const req = client.request(
-            {
-                hostname: url.hostname,
-                port:     url.port || (url.protocol === 'https:' ? 443 : 80),
-                path:     url.pathname,
-                method:   'POST',
-                headers: {
-                    'Content-Type':   'application/json',
-                    'Content-Length': Buffer.byteLength(payload),
-                    'x-api-key':      apiKey,
-                },
-            },
-            (res) => {
-                let data = ''
-                res.on('data', chunk => { data += chunk })
-                res.on('end', () => {
-                    try { resolve({ status: res.statusCode, body: JSON.parse(data) }) }
-                    catch { resolve({ status: res.statusCode, body: data }) }
-                })
-            }
-        )
+const INTERNAL_KEY = () => process.env.INTERNAL_API_KEY || '';
 
-        req.on('error', reject)
-        req.write(payload)
-        req.end()
-    })
+async function _request(method, path, body) {
+    const url = `${COMMON_BASE()}${path}`;
+    const headers = {
+        'Content-Type': 'application/json',
+        'x-api-key': INTERNAL_KEY(),
+    };
+    const init = { method, headers };
+    if (body !== undefined) init.body = JSON.stringify(body);
+
+    const res = await fetch(url, init);
+    let json;
+    try { json = await res.json(); } catch { json = null; }
+    return { status: res.status, body: json };
 }
 
-module.exports = { post }
+const post = (path, body) => _request('POST', path, body);
+const get  = (path)       => _request('GET',  path);
+
+module.exports = { post, get };
